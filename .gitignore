@@ -1,1 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 가상환경
+.venv/
+venv/
+env/
+
+# 환경변수 및 보안
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# IDE
+.vscode/
+.idea/
+
+# 테스트 및 코드 분석
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# 로그 및 임시 파일
+*.log
+logs/
+tmp/
+temp/
+
+# 업로드 문서 및 개인정보
+uploads/
+storage/
+data/private/
+data/raw/
+outputs/
+
+# AI 모델 및 벡터 DB
+models/weights/
+*.pt
+*.pth
+*.safetensors
+chroma_db/
+vector_store/
+
+# 로컬 데이터베이스
+*.db
+*.sqlite
+*.sqlite3
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+CLAUDE.local.md
