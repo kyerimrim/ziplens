@@ -35,6 +35,7 @@ htmlcov/
 logs/
 tmp/
 temp/
+docs/diagrams/
 
 # 업로드 문서 및 개인정보
 uploads/
