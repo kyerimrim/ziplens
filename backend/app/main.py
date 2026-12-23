@@ -1,10 +1,12 @@
 from fastapi import FastAPI
-
 from sqlalchemy import text
 
 from backend.db.session import engine
+from backend.exceptions.handler import register_exception_handlers
 
 app = FastAPI()
+register_exception_handlers(app)
+
 
 @app.get("/health/db")
 def check_db():
