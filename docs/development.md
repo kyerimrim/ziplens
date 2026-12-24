@@ -21,13 +21,14 @@
 
 ```
 backend/
-  app/
-    main.py       # 앱 생성, 라우터 등록만
-    core/         # 설정, 공통 모델(SignalStatus, Signal 등), LLMClient
-    documents/    # DOC
-    analysis/     # ANL
-    law/          # LAW
-    report/       # RPT
+  main.py         # 앱 생성, 라우터 등록만
+  core/           # 설정, DB 세션, 공통 응답·예외, 공통 모델(SignalStatus, Signal 등)
+  llm/            # LLMClient
+  document/       # DOC
+  analysis/       # ANL
+  law/            # LAW
+  report/         # RPT
+  alembic/        # DB 마이그레이션
   tests/          # 도메인별 하위 폴더
 frontend/         # Streamlit
 docs/specs/       # 기능별 상세 명세
@@ -42,9 +43,10 @@ docs/specs/       # 기능별 상세 명세
 
 - Ruff 기본 규칙과 import 정렬을 따른다.
 - 함수 인자와 반환값에 타입 힌트를 쓴다.
-- import는 `backend.app.`으로 시작하는 절대 경로로 쓴다.
+- import는 `backend.`으로 시작하는 절대 경로로 쓴다.
 - 도메인 간 데이터는 `dict`가 아닌 Pydantic 모델로 전달한다.
 - router에 비즈니스 로직을 넣지 않는다.
+- 성공 응답은 `ApiResponse[T]`로 반환하고, 에러는 `AppException` 하위 클래스를 raise한다.
 - 식별자는 영어, docstring과 주석은 한국어로 쓴다.
 
 ## 5. 개발 방식 (SDD)
@@ -81,7 +83,7 @@ docs/specs/       # 기능별 상세 명세
 
 ```
 uv sync                                  # 의존성 설치
-uv run fastapi dev backend/app/main.py   # 개발 서버
+uv run fastapi dev backend/main.py       # 개발 서버
 uv run ruff check .                      # lint
 uv run ruff format --check .             # 포맷 확인
 uv run pytest                            # 기본 테스트

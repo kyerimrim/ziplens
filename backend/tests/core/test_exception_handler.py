@@ -4,13 +4,13 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
-from backend.exceptions.custom_exception import (
+from backend.core.exception_handler import register_exception_handlers
+from backend.core.exceptions import (
     AppException,
     BadRequestException,
     NotFoundException,
     ServiceUnavailableException,
 )
-from backend.exceptions.handler import register_exception_handlers
 
 SECRET = "secret-value"
 
