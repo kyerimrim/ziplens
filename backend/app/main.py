@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from backend.common.response import ApiResponse
 from backend.db.session import engine
 from backend.exceptions.handler import register_exception_handlers
 
@@ -9,18 +10,8 @@ register_exception_handlers(app)
 
 
 @app.get("/health/db")
-def check_db():
+def check_db() -> ApiResponse[dict[str, str]]:
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
 
-    return {"database": "connected"}
-
-
-@app.get("/")
-def read_root():
-    return {"Hello": "World"}
-
-
-@app.get("/items/{item_id}")
-def read_item(item_id: int, q: str | None = None):
-    return {"item_id": item_id, "q": q}
+    return ApiResponse(data={"database": "connected"})
