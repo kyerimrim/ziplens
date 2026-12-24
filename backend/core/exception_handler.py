@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
-from backend.exceptions.custom_exception import (
+from backend.core.exceptions import (
     AppException,
     ServiceUnavailableException,
 )

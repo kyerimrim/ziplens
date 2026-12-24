@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 
-from backend.common.response import ApiResponse
-from backend.db.session import engine
-from backend.exceptions.handler import register_exception_handlers
+from backend.core.exception_handler import register_exception_handlers
+from backend.core.response import ApiResponse
+from backend.core.session import engine
 
 app = FastAPI()
 register_exception_handlers(app)

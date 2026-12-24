@@ -21,12 +21,8 @@
 
 ```
 backend/
-  app/
-    main.py       # 앱 생성, 라우터 등록만
-  common/         # 공통 API 응답(ApiResponse)
-  core/           # 설정, 공통 모델(SignalStatus, Signal 등)
-  db/             # DB 연결, 세션
-  exceptions/     # 공통 예외, 예외 핸들러
+  main.py         # 앱 생성, 라우터 등록만
+  core/           # 설정, DB 세션, 공통 응답·예외, 공통 모델(SignalStatus, Signal 등)
   llm/            # LLMClient
   document/       # DOC
   analysis/       # ANL
@@ -87,7 +83,7 @@ docs/specs/       # 기능별 상세 명세
 
 ```
 uv sync                                  # 의존성 설치
-uv run fastapi dev backend/app/main.py   # 개발 서버
+uv run fastapi dev backend/main.py       # 개발 서버
 uv run ruff check .                      # lint
 uv run ruff format --check .             # 포맷 확인
 uv run pytest                            # 기본 테스트

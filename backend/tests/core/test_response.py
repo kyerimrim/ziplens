@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from backend.common.response import ApiResponse
+from backend.core.response import ApiResponse
 
 
 class Contract(BaseModel):
