@@ -66,6 +66,8 @@ docs/specs/       # 기능별 상세 명세
 ## 6. 테스트
 
 - AC마다 테스트를 1개 이상 작성하고, 이름에 AC ID를 넣는다. 예: `test_doc01_ac1_text_pdf_skips_ocr`
+- 테스트·fixture·헬퍼 함수에는 무엇을 확인하거나 준비하는지 한국어 docstring 한 줄을 쓴다.
+- 테스트 본문은 `# given`, `# when`, `# then` 주석으로 단계를 나눈다. 준비 코드가 없으면 `# given`을 생략한다.
 - LLM·OCR·DB는 가짜 객체로 대체한다.
 - 실제 LLM·OCR·DB를 쓰는 테스트에는 `@pytest.mark.integration`을 붙인다. 기본 실행에서는 제외된다.
 - 테스트 데이터는 가상 문서만 사용한다.
