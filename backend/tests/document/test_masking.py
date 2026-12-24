@@ -1,6 +1,8 @@
 import builtins
 import logging
 import socket
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -239,7 +241,7 @@ def test_doc02_ac10_names_are_masked_for_external(text: str, expected: str) -> N
         ("가상로 12 건물", "[주소] 건물"),
         ("경기도 성남시 분당구 예시로 34 소재", "[주소] 소재"),
         ("소재지: 가상빌라 3층 전부", "소재지: [주소]"),
-        ("가상로 123 건물", "가상로 123 건물"),
+        ("가상로 123 건물", "[주소] 건물"),
     ],
 )
 def test_doc02_ac11_addresses_are_masked_for_external(text: str, expected: str) -> None:
@@ -419,3 +421,200 @@ def test_doc02_ac16_works_without_network(monkeypatch: pytest.MonkeyPatch) -> No
     assert isinstance(review, MaskedDocument)
     assert isinstance(external, str)
     assert not [value for value in ALL_PII_VALUES if value in external]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("(010) 1234-5678", "[전화번호]"),
+        ("010) 1234-5678", "[전화번호]"),
+        ("010.1234.5678", "[전화번호]"),
+        ("010 - 1234 - 5678", "[전화번호]"),
+        ("+82 (0)10-1234-5678", "[전화번호]"),
+        ("900101 - 1234567", "[주민등록번호]"),
+        ("(010-1234-5678)", "([전화번호])"),
+    ],
+)
+def test_doc02_ac17_number_separators_are_masked(text: str, expected: str) -> None:
+    """괄호, 점, 공백이 붙은 하이픈을 쓴 번호를 가린다."""
+    # when
+    masked = (review_text(text), external_text(text))
+
+    # then
+    assert masked == (expected, expected)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("1990년 1월 1일 생", "[생년월일] 생"),
+        ("1990년 1월 1일 출생", "[생년월일] 출생"),
+        ("2026년 1월 1일 생활비", "2026년 1월 1일 생활비"),
+        ("2026년 1월 1일생활비", "2026년 1월 1일생활비"),
+    ],
+)
+def test_doc02_ac18_birth_word_after_date(text: str, expected: str) -> None:
+    """날짜 뒤의 '생'·'출생'은 가리고 '생활비'는 남긴다."""
+    # when
+    masked = (review_text(text), external_text(text))
+
+    # then
+    assert masked == (expected, expected)
+
+
+LONG_TEXT_SCRIPT = """
+import sys
+import time
+
+from backend.document.masking import mask_for_external, mask_for_review
+from backend.document.schemas import ExtractedDocument, PageText
+
+unit = sys.argv[1]
+text = (unit * (20000 // len(unit) + 1))[:20000]
+page = PageText(page_number=1, text=text, method="text", readable=True)
+for run in (
+    lambda: mask_for_review(ExtractedDocument(pages=[page])),
+    lambda: mask_for_external(text, ["홍길동"], ["서울특별시 강남구 가상로 12"]),
+):
+    started = time.perf_counter()
+    run()
+    assert time.perf_counter() - started < 5
+"""
+
+
+@pytest.mark.parametrize("unit", ["시군구", "임차인은 즉시 수리 3회를 요구할 수 있다."])
+def test_doc02_ac25_long_repeated_text_finishes(unit: str) -> None:
+    """반복된 긴 텍스트도 두 용도 모두 5초 안에 끝난다."""
+    # when
+    # 정규식은 중간에 멈출 수 없어 별도 프로세스에 시간 제한을 둔다.
+    result = subprocess.run(
+        [sys.executable, "-c", LONG_TEXT_SCRIPT, unit],
+        cwd=Path(__file__).parents[3],
+        capture_output=True,
+        check=False,
+        timeout=20,
+    )
+
+    # then
+    assert result.returncode == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "즉시 관리 3회",
+        "즉시 처리 3 회",
+        "공동 관리 2명",
+        "별도 처리 5일",
+        "퇴거시 수리 2회",
+        "즉시 수리 30일 이내",
+        "즉시 수리 3-5회",
+        "임대인 요구 처리 3건",
+    ],
+)
+def test_doc02_ac20_quantities_are_kept(text: str) -> None:
+    """수량 표현은 주소로 보지 않는다."""
+    # when
+    masked = (review_text(text), external_text(text))
+
+    # then
+    assert masked == (text, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("서울 강남구 예시로 34일", "[주소]일"),
+        ("강남구 예시로 34건물", "[주소]건물"),
+        ("강남구 예시로 34일대", "[주소]일대"),
+        ("성남시 분당구 예시로 34 개방", "[주소] 개방"),
+    ],
+)
+def test_doc02_ac24_real_addresses_are_not_missed(text: str, expected: str) -> None:
+    """수량 단위처럼 보이는 글자가 뒤따라도 실제 주소는 가린다."""
+    # when
+    masked = external_text(text)
+
+    # then
+    assert masked == expected
+
+
+@pytest.mark.parametrize(
+    "address", ["서울특별시 강남구 가상로 12", "서울특별시강남구가상로12"]
+)
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("가상로 12-3 건물", "[주소] 건물"),
+        ("가상로 123 건물", "[주소] 건물"),
+        ("가상로 12길 3", "[주소]"),
+        ("가상로 12-3 가상빌라 202호", "[주소]"),
+        ("가상로 12, 101동 202호 인도", "[주소] 인도"),
+        ("서울특별시 강남구 예시로 34 (가상동, 예시아파트) 인도", "[주소] 인도"),
+        ("가상로 12 (특약 참조)", "[주소] (특약 참조)"),
+        ("가상로 변 주차", "가상로 변 주차"),
+        ("다른로 123 건물", "다른로 123 건물"),
+    ],
+)
+def test_doc02_ac19_listed_address_is_fully_masked(
+    address: str, text: str, expected: str
+) -> None:
+    """목록의 도로명에 이어진 번호와 상세 주소까지 하나로 가린다."""
+    # when
+    masked = external_text(text, addresses=(address,))
+
+    # then
+    assert masked == expected
+
+
+def external_with_extra(
+    text: str, *phrases: str, addresses: tuple[str, ...] = ("가상로 12",)
+) -> str:
+    """추가로 가릴 문구를 넣어 외부 전송용 마스킹을 한다."""
+    return mask_for_external(text, ["홍길동"], list(addresses), list(phrases))
+
+
+@pytest.mark.parametrize(
+    ("text", "phrases", "expected"),
+    [
+        ("가상 상가 옆 가상상가", ("가상 상가",), "[가림] 옆 [가림]"),
+        ("홍길동 상가 임대", ("길동 상가",), "[이름][가림] 임대"),
+        ("가 상가", ("가", "   "), "가 상가"),
+        ("코드 5678 확인 56789", ("5678",), "코드 [가림] 확인 56789"),
+        ("코드 5678-9 확인", ("5678",), "코드 5678-9 확인"),
+        ("010-1234-5678", ("010-1234",), "[전화번호]"),
+    ],
+)
+def test_doc02_ac21_extra_phrases_are_masked(
+    text: str, phrases: tuple[str, ...], expected: str
+) -> None:
+    """추가 문구를 공백과 무관하게 가리고, 자동 마스킹은 그대로 둔다."""
+    # when
+    masked = external_with_extra(text, *phrases)
+
+    # then
+    assert masked == expected
+
+
+def test_doc02_ac22_extra_phrases_do_not_skip_verification() -> None:
+    """추가 문구가 있어도 재검증에 실패하면 차단하고 값을 알리지 않는다."""
+    # when
+    with pytest.raises(MaskingFailedException) as error:
+        external_with_extra("가상상가 연락처 010-1234\n-5678", "가상상가")
+
+    # then
+    assert "(전화번호)" in error.value.message
+    assert "5678" not in error.value.message
+    assert "가상상가" not in error.value.message
+
+
+def test_doc02_ac23_same_input_gives_same_text() -> None:
+    """같은 입력에는 항상 같은 텍스트를 돌려준다."""
+    # given
+    text = "홍길동 010-1234-5678 가상 상가, 가상로 12"
+
+    # when
+    results = [external_with_extra(text, "가상 상가", "상가") for _ in range(2)]
+
+    # then
+    assert results == ["[이름] [전화번호] [가림], [주소]"] * 2
