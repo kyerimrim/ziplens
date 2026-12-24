@@ -26,6 +26,24 @@ class NotFoundException(AppException):
     message = "리소스를 찾을 수 없습니다."
 
 
+class FileTooLargeException(AppException):
+    status_code = status.HTTP_413_CONTENT_TOO_LARGE
+    code = "FILE_TOO_LARGE"
+    message = "파일이 허용된 크기를 넘습니다."
+
+
+class UnsupportedFileException(AppException):
+    status_code = status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+    code = "UNSUPPORTED_FILE"
+    message = "지원하지 않는 파일 형식입니다."
+
+
+class UnreadableDocumentException(AppException):
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+    code = "UNREADABLE_DOCUMENT"
+    message = "문서를 읽을 수 없습니다."
+
+
 class ServiceUnavailableException(AppException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     code = "SERVICE_UNAVAILABLE"
