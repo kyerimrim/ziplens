@@ -21,6 +21,7 @@ _LABELS = {
     "name": "[이름]",
     "address": "[주소]",
     "number": "[번호]",
+    "extra": "[가림]",
 }
 # 검토용에서 가리는 종류. 나머지는 외부 전송용에서만 가린다.
 _REVIEW_KINDS = {"resident_number", "birth_date", "phone", "email", "account"}
@@ -28,13 +29,17 @@ _REVIEW_KINDS = {"resident_number", "birth_date", "phone", "email", "account"}
 # 글자 수가 변하지 않는 1:1 변환이라 탐지 위치가 원문과 같다.
 _NORMALIZE = str.maketrans("０１２３４５６７８９‐‑‒–—―−－＊＋", "0123456789--------*+")
 
-_SEP = r"(?:-|[^\S\n])?"
+_SEP = r"(?:[^\S\n]?-[^\S\n]?|[^\S\n])?"
 _RESIDENT = re.compile(
     rf"(?<![\d-])(?P<birth>\d{{6}})(?P<sep>{_SEP})[\d*]{{7}}(?![\d*-])"
 )
+# 점은 날짜와 금액에도 쓰이므로 전화번호에서만 구분자로 본다.
+_PHONE_SEP = rf"(?:\.|{_SEP})"
+_AREA = r"(?:1[016789]|2|[3-6][1-5]|70|50\d?)"
 _PHONE = re.compile(
-    rf"(?<![\d+-])(?:\+82{_SEP}0?|0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)"
-    rf"{_SEP}\d{{3,4}}{_SEP}\d{{4}}(?![\d-])"
+    # 앞 번호의 괄호는 함께 가리고, 번호 전체를 감싼 괄호는 남긴다.
+    rf"(?<![\d+-])(?:\+82{_SEP}(?:\(0\){_SEP}|0?){_AREA}|\(0{_AREA}\)|0{_AREA}\)?)"
+    rf"{_PHONE_SEP}\d{{3,4}}{_PHONE_SEP}\d{{4}}(?![\d-])"
 )
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 _DATE = (
@@ -45,7 +50,11 @@ _DATE = (
 )
 _BIRTH = (
     re.compile(rf"생년월일\s*[:：]?\s*(?P<value>{_DATE})"),
-    re.compile(rf"(?P<value>{_DATE})(?=생)"),
+    # '생' 뒤에 한글이 이어지면 조사 등일 때만 인정해 '생활비'를 제외한다.
+    re.compile(
+        rf"(?P<value>{_DATE})(?=[^\S\n]?출?생"
+        r"(?:(?![가-힣])|(?=인|이|으로|임|의|은|과|및)))"
+    ),
 )
 # 하이픈으로만 이어진 번호를 먼저 보고, 그다음 공백 구분까지 본다.
 _NUMBERS = (
@@ -75,23 +84,35 @@ _NAME_LABELS = (
         r"\s*[:：]\s*(?P<value>[가-힣]{2,4})"
     ),
 )
-# 도로명·동·리 + 번호
-_STREET = (
-    r"[가-힣][가-힣\d·.]*?(?:로|길|동|리)\s*(?:산\s*)?\d+(?:-\d+)?(?!\d)"
-    r"(?:번지|\s*번?길\s*\d+(?:-\d+)?)?"
-)
+# 번호와 이어진 부번, 번지, 길. 수량 제외를 피하려고 번호를 줄여 맞추지 못하게
+# 원자 그룹으로 묶는다.
+_NUMBER_TAIL = r"(?>\d+(?:-\d+)?(?!\d)(?:번지|\s*번?길\s*\d+(?:-\d+)?)?)"
+# 도로명·동·리 + 번호. 반복과 길이에 상한이 없으면 긴 글에서 탐지가 끝나지 않는다.
+_STREET = rf"[가-힣][가-힣\d·.]{{0,14}}?(?:로|길|동|리)\s*(?:산\s*)?{_NUMBER_TAIL}"
 _SIDO = (
     r"(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청[남북]|충[남북]"
     r"|전라[남북]|전[남북]|경상[남북]|경[남북]|제주)"
     r"(?:특별자치시|특별자치도|특별시|광역시|도|시)?"
 )
+# 번호 뒤에 이어지는 건물 이름, 동·층·호, 동·리 이름으로 시작하는 괄호
+_DETAIL = (
+    r"(?:\s*,?\s*[가-힣A-Za-z\d]{1,20}(?:아파트|빌라|타운|오피스텔|빌딩))?"
+    r"(?:\s*,?\s*(?:제?\s*[A-Za-z]?\d+|[A-Za-z가나다라](?=동))\s*(?:동|층|호))*"
+    r"(?:\s*\([^\S\n]*[가-힣\d]{1,15}[동리](?![가-힣])[^()\n]{0,40}\))?"
+)
+# 주소 목록에서 도로명·동·리 이름을 뽑는다. 목록은 짧아 길이 상한을 두지 않는다.
+_ROAD_NAME = re.compile(r"[가-힣][가-힣\d·.]*?(?:로|길|동|리)(?=\s*(?:산\s*)?\d)")
+_ADMIN = r"(?:\s*[가-힣\d·]{1,8}?[시군구읍면])"
+_UNIT = r"(?:개월|시간|[회일개명원만천억년월주차건배%])"
+# 번호에 붙은 단위, 또는 공백 뒤에 따로 선 단위
+_QUANTITY = rf"(?:(?!일대|개발|원룸|주택|건물){_UNIT}|[^\S\n]+{_UNIT}(?![가-힣]))"
 _ADDRESS = re.compile(
     # '부동산의 표시'의 '표시'는 시 이름이 아니다.
-    rf"(?<![가-힣])(?!표시)(?:{_SIDO}|[가-힣]{{1,4}}[시군구])"
-    rf"(?:\s*[가-힣\d·]+?[시군구읍면])*\s*{_STREET}"
-    # 뒤따르는 건물 이름과 동·층·호
-    r"(?:\s*,?\s*(?:[가-힣A-Za-z]+(?:아파트|빌라|타운|오피스텔|빌딩)\s*)?"
-    r"(?:제?\s*[A-Za-z]?\d+|[A-Za-z가나다라](?=동))\s*(?:동|층|호))*"
+    r"(?<![가-힣])(?!표시)"
+    # 실제 시·도와 시·군·구로 시작하면 근거가 충분해 수량 단위를 보지 않는다.
+    rf"(?:{_SIDO}\s*[가-힣\d·]{{1,8}}?[시군구]{_ADMIN}{{0,2}}\s*{_STREET}"
+    rf"|(?:{_SIDO}|[가-힣]{{1,4}}[시군구]){_ADMIN}{{0,3}}\s*{_STREET}(?!{_QUANTITY}))"
+    rf"{_DETAIL}"
 )
 _ADDRESS_LABEL = re.compile(
     r"(?:주소|소재지)[^\S\n]*[:：][^\S\n]*(?P<value>[^\x00\n\s][^\x00\n]*)"
@@ -137,7 +158,12 @@ def mask_for_review(document: ExtractedDocument) -> MaskedDocument:
     return MaskedDocument(pages=pages, detections=detections)
 
 
-def mask_for_external(text: str, names: list[str], addresses: list[str]) -> str:
+def mask_for_external(
+    text: str,
+    names: list[str],
+    addresses: list[str],
+    extra_phrases: list[str] | None = None,
+) -> str:
     """외부 LLM에 보낼 특약 텍스트를 마스킹한다."""
     missing = [
         label
@@ -149,17 +175,25 @@ def mask_for_external(text: str, names: list[str], addresses: list[str]) -> str:
             f"{'과 '.join(missing)} 정보가 없어 외부 AI 점검을 할 수 없습니다. "
             "검토 화면에서 입력한 뒤 다시 시도해 주세요."
         )
-    masked = _replace(text, _find_spans(text, names, addresses))[0]
-    _verify(masked, names, addresses)
+    masked = _replace(text, _find_spans(text, names, addresses, extra_phrases))[0]
+    _verify(masked, names, addresses, extra_phrases)
     return masked
 
 
-def _verify(masked: str, names: list[str], addresses: list[str]) -> None:
+def _verify(
+    masked: str,
+    names: list[str],
+    addresses: list[str],
+    extra_phrases: list[str] | None,
+) -> None:
     """마스킹한 텍스트를 다시 검사해 개인정보가 남았으면 차단한다."""
     for label in _LABELS.values():
         masked = masked.replace(label, "\x00" * len(label))
-    remaining = _without_overlap(masked, _find_spans(masked, names, addresses))
-    # 줄바꿈으로 나뉜 번호와 이메일을 찾는다. 이름과 주소 목록은 원래 줄바꿈을 무시한다.
+    remaining = _without_overlap(
+        masked, _find_spans(masked, names, addresses, extra_phrases)
+    )
+    # 줄바꿈으로 나뉜 번호와 이메일을 찾는다.
+    # 이름·주소 목록과 추가 문구는 원래 줄바꿈을 무시한다.
     joined = masked.replace("\r", "").replace("\n", "")
     remaining += [
         span
@@ -167,7 +201,12 @@ def _verify(masked: str, names: list[str], addresses: list[str]) -> None:
         if span.kind in {"resident_number", "phone", "email"}
     ]
     if remaining:
-        kinds = dict.fromkeys(_LABELS[span.kind].strip("[]") for span in remaining)
+        kinds = dict.fromkeys(
+            "추가로 가릴 문구"
+            if span.kind == "extra"
+            else _LABELS[span.kind].strip("[]")
+            for span in remaining
+        )
         raise MaskingFailedException(
             f"특약에 가리지 못한 개인정보({', '.join(kinds)})가 있어 "
             "외부 AI 점검을 할 수 없습니다. 검토 화면에서 수정한 뒤 다시 시도해 주세요."
@@ -180,7 +219,10 @@ def _valid_values(values: list[str]) -> list[str]:
 
 
 def _find_spans(
-    text: str, names: list[str] | None = None, addresses: list[str] | None = None
+    text: str,
+    names: list[str] | None = None,
+    addresses: list[str] | None = None,
+    extra_phrases: list[str] | None = None,
 ) -> list[_Span]:
     """적용 순서대로 개인정보의 위치를 찾는다."""
     text = text.translate(_NORMALIZE)
@@ -200,7 +242,8 @@ def _find_spans(
     scan = _blank(scan, _find_excluded(scan))
     accounts = _find_accounts(scan)
     spans += accounts + _find_unknown_numbers(_blank(scan, accounts))
-    return spans + _find_names(text, names) + _find_addresses(text, addresses)
+    spans += _find_names(text, names) + _find_addresses(text, addresses)
+    return spans + _find_extras(text, extra_phrases)
 
 
 def _find_names(text: str, names: list[str] | None) -> list[_Span]:
@@ -220,18 +263,48 @@ def _find_names(text: str, names: list[str] | None) -> list[_Span]:
     ]
 
 
+def _find_extras(text: str, phrases: list[str] | None) -> list[_Span]:
+    """사용자가 추가한 문구를 긴 것부터 찾는다."""
+    spans = []
+    for value in sorted(
+        _valid_values(phrases or []),
+        key=lambda v: len("".join(v.split())),
+        reverse=True,
+    ):
+        pattern = _loose(value).pattern
+        chars = "".join(value.translate(_NORMALIZE).split())
+        # 숫자로 끝나는 문구는 하이픈으로 이어지는 더 긴 번호와도 맞추지 않는다.
+        if chars[-1].isdigit():
+            pattern += r"(?!-\d)"
+            if chars[0].isdigit():
+                pattern = r"(?<!\d)(?<!\d-)" + pattern
+        spans += [_Span("extra", *m.span()) for m in re.finditer(pattern, text)]
+    return spans
+
+
 def _find_addresses(text: str, addresses: list[str] | None) -> list[_Span]:
     """목록의 주소와 그 '도로명 + 번호', 주소 형식, 라벨 뒤의 주소를 찾는다."""
     values = _valid_values(addresses or [])
-    values += [
-        street
-        for value in values
-        for street in re.findall(_STREET, value.translate(_NORMALIZE))
+    patterns = [re.compile(_loose(value).pattern + _DETAIL) for value in values]
+    patterns += [
+        re.compile(rf"{_loose(road).pattern}\s*(?:산\s*)?{_NUMBER_TAIL}{_DETAIL}")
+        for road in _road_names(values)
     ]
-    spans = [m.span() for value in values for m in _loose(value).finditer(text)]
+    spans = [m.span() for pattern in patterns for m in pattern.finditer(text)]
     spans += [m.span() for m in _ADDRESS.finditer(text)]
     spans += [m.span("value") for m in _ADDRESS_LABEL.finditer(text)]
     return _merge(spans)
+
+
+def _road_names(addresses: list[str]) -> list[str]:
+    """주소 목록에서 도로명·동·리 이름을 뽑는다."""
+    names: list[str] = []
+    for address in addresses:
+        for name in _ROAD_NAME.findall(address.translate(_NORMALIZE)):
+            # 띄어쓰기 없이 시·도로 시작하면 행정구역 뒤의 이름도 후보로 쓴다.
+            short = re.sub(rf"^{_SIDO}{_ADMIN}{{0,3}}", "", name)
+            names += [name] + ([short] if short != name and len(short) >= 2 else [])
+    return names
 
 
 def _loose(value: str) -> re.Pattern[str]:
