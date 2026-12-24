@@ -9,6 +9,7 @@ from backend.core.exceptions import (
     AppException,
     BadRequestException,
     FileTooLargeException,
+    MaskingFailedException,
     NotFoundException,
     ServiceUnavailableException,
     UnreadableDocumentException,
@@ -54,6 +55,7 @@ def add_raising_route(app: FastAPI, exc: Exception) -> None:
         (UnsupportedFileException, 415, "UNSUPPORTED_FILE"),
         (UnreadableDocumentException, 422, "UNREADABLE_DOCUMENT"),
         (ServiceUnavailableException, 503, "SERVICE_UNAVAILABLE"),
+        (MaskingFailedException, 422, "MASKING_FAILED"),
     ],
 )
 def test_app_exception_returns_common_format(
