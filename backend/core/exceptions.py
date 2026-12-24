@@ -48,3 +48,9 @@ class ServiceUnavailableException(AppException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     code = "SERVICE_UNAVAILABLE"
     message = "서비스를 일시적으로 이용할 수 없습니다."
+
+
+class MaskingFailedException(AppException):
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+    code = "MASKING_FAILED"
+    message = "개인정보를 가리지 못해 외부 AI 점검을 할 수 없습니다."
