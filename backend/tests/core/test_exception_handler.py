@@ -8,8 +8,11 @@ from backend.core.exception_handler import register_exception_handlers
 from backend.core.exceptions import (
     AppException,
     BadRequestException,
+    FileTooLargeException,
     NotFoundException,
     ServiceUnavailableException,
+    UnreadableDocumentException,
+    UnsupportedFileException,
 )
 
 SECRET = "secret-value"
@@ -47,6 +50,9 @@ def add_raising_route(app: FastAPI, exc: Exception) -> None:
         (AppException, 500, "INTERNAL_SERVER_ERROR"),
         (BadRequestException, 400, "BAD_REQUEST"),
         (NotFoundException, 404, "NOT_FOUND"),
+        (FileTooLargeException, 413, "FILE_TOO_LARGE"),
+        (UnsupportedFileException, 415, "UNSUPPORTED_FILE"),
+        (UnreadableDocumentException, 422, "UNREADABLE_DOCUMENT"),
         (ServiceUnavailableException, 503, "SERVICE_UNAVAILABLE"),
     ],
 )

@@ -43,31 +43,31 @@
 OCR 모델은 처음 실행할 때 인터넷에서 사용자 홈의 `.paddlex` 폴더로 내려받는다. 문서 내용은 전송하지 않는다.
 
 ## 4. 작업 목록
-- [ ] **T1** (준비) 새 패키지 설치
+- [x] **T1** (준비) 새 패키지 설치
   - 테스트: 없음. 기존 테스트가 통과하는지 확인
   - 구현: `uv add`로 3장의 패키지 5개 추가
-- [ ] **T2** 텍스트 PDF를 OCR 없이 추출 (AC1)
+- [x] **T2** 텍스트 PDF를 OCR 없이 추출 (AC1)
   - 테스트: `backend/tests/document/test_document_service.py` `test_doc01_ac1_text_pdf_skips_ocr`
   - 구현: `schemas.py`에 명세 4장의 모델, `service.py`에 텍스트 추출과 `page_number` 부여 (R1, R4). `ocr`은 T10 전까지 필수 인자
-- [ ] **T3** 글자가 부족한 페이지와 이미지를 OCR하고 순서대로 합치기 (AC2, AC3)
+- [x] **T3** 글자가 부족한 페이지와 이미지를 OCR하고 순서대로 합치기 (AC2, AC3)
   - 테스트: `test_doc01_ac2_only_page_under_30_chars_uses_ocr`, `test_doc01_ac3_mixed_files_keep_page_order`
   - 구현: `service.py`에 내용 기반 형식 판별, 200 DPI 변환, OCR 호출 (R1, R2, R5)
-- [ ] **T4** OCR 전 이미지 보정 (AC5, AC6, AC7)
+- [x] **T4** OCR 전 이미지 보정 (AC5, AC6, AC7)
   - 테스트: `test_doc01_ac5_exif_rotation_is_applied`, `test_doc01_ac6_large_image_is_resized`, `test_doc01_ac7_large_pdf_page_is_limited`
   - 구현: `service.py`에 EXIF 회전과 긴 변 4000px 제한. PDF는 변환 배율부터 제한해 큰 이미지를 만들지 않는다 (R6)
-- [ ] **T5** 파일 없음과 지원하지 않는 형식 거부 (AC4, AC11)
+- [x] **T5** 파일 없음과 지원하지 않는 형식 거부 (AC4, AC11)
   - 테스트: `test_doc01_ac4_unsupported_file_is_rejected`, `test_doc01_ac11_empty_list_is_rejected`, `test_exception_handler.py`의 parametrize에 새 예외 3개
   - 구현: `core/exceptions.py`에 새 예외 3개, `service.py`에 검사 단계 (R2, R3, E1, E2)
-- [ ] **T6** 손상·암호·한도 초과 거부 (AC12, AC13, AC14)
+- [x] **T6** 손상·암호·한도 초과 거부 (AC12, AC13, AC14)
   - 테스트: `test_doc01_ac12_broken_file_is_rejected_before_ocr`, `test_doc01_ac13_encrypted_pdf_is_rejected`, `test_doc01_ac14_size_and_page_limits`
   - 구현: `service.py` 검사 단계에 추가 (R3, E3, E4, E5, E6)
-- [ ] **T7** 일부 페이지를 못 읽어도 계속 진행 (AC8, AC9, AC10)
+- [x] **T7** 일부 페이지를 못 읽어도 계속 진행 (AC8, AC9, AC10)
   - 테스트: `test_doc01_ac8_short_text_layer_is_fallback`, `test_doc01_ac9_blank_page_is_marked_unreadable`, `test_doc01_ac10_ocr_error_page_is_marked_unreadable`
   - 구현: `service.py`에 텍스트 레이어 대체, `readable=false` 표시, OCR 예외 처리 (R7, R8, E7, E8)
-- [ ] **T8** 모든 페이지를 못 읽으면 에러 (AC15, AC16)
+- [x] **T8** 모든 페이지를 못 읽으면 에러 (AC15, AC16)
   - 테스트: `test_doc01_ac15_all_blank_pages_raise_unreadable`, `test_doc01_ac16_all_ocr_errors_raise_unavailable`
   - 구현: `service.py`에서 OCR 오류 발생 여부로 예외 구분 (E9, E10)
-- [ ] **T9** 문서 내용을 저장하거나 로그에 남기지 않기 (AC17)
+- [x] **T9** 문서 내용을 저장하거나 로그에 남기지 않기 (AC17)
   - 테스트: `test_doc01_ac17_content_is_not_logged_or_saved`. 로그, 콘솔 출력, 예외 메시지, 작업 폴더, 임시 폴더를 확인
   - 구현: `service.py`에서 로그에 페이지 번호만 남기고 MuPDF 메시지 출력을 끔 (R9)
 - [ ] **T10** 실제 OCR 연결 (AC18)
