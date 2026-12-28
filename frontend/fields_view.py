@@ -5,9 +5,9 @@ from datetime import date
 
 import streamlit as st
 
-from frontend import edit, state
+from frontend import edit, residence, state
+from frontend.residence import HIDDEN
 
-HIDDEN = "[거주지 주소 숨김]"
 IDENTITY_NOTE = "신원 비교는 참고 신호입니다. '일치'여도 본인 확인이 아닙니다."
 STATUSES = ["ACTIVE", "CANCELLED", "UNKNOWN"]
 STATUS_LABELS = {
@@ -15,6 +15,7 @@ STATUS_LABELS = {
     "CANCELLED": "말소(CANCELLED)",
     "UNKNOWN": "확인 필요(UNKNOWN)",
 }
+PURGED = "검토용 텍스트는 분석 뒤 지웠습니다. 가지고 있는 원본과 대조해 주세요."
 _MIN_DATE, _MAX_DATE = date(1900, 1, 1), date(2100, 12, 31)
 
 
@@ -54,7 +55,7 @@ def _source(field: dict, hide: bool = False) -> None:
         text = field["source_text"]
         # 이름의 근거 줄에 거주지 주소가 함께 있을 수 있다.
         if not st.session_state.get("show_residence"):
-            for address in _residences(state.current()):
+            for address in residence.addresses(state.current()):
                 text = text.replace(address, HIDDEN)
         st.caption("근거")
         st.text(HIDDEN if hide else text)
@@ -117,19 +118,11 @@ def _person(label: str, path: tuple, show: bool) -> None:
         st.caption(f"{label} 주소: {HIDDEN}")
 
 
-def _residences(body: dict) -> list[str]:
-    contract, registry = body.get("contract"), body.get("registry")
-    people = []
-    if contract:
-        people += [p for g in edit.PARTY_GROUPS for p in contract[g]]
-    if registry:
-        people += registry["owners"]["value"] or []
-    return [p["address"]["value"] for p in people if p["address"]["value"]]
-
-
 def _review_text(kind: str, show: bool, residences: list[str]) -> None:
     document = st.session_state.get("review_documents", {}).get(kind)
     if not document:
+        if kind in st.session_state.get("purged", ()):
+            st.info(PURGED)
         return
     with st.expander(f"{state.DOCUMENTS[kind]} 검토용 텍스트", expanded=True):
         for page in document["pages"]:
@@ -320,7 +313,7 @@ def render() -> None:
                 f"{match['landlord_name'] or match['party_id']}: ", match["result"]
             )
         st.caption(IDENTITY_NOTE)
-    residences = _residences(body)
+    residences = residence.addresses(body)
     for kind, label in state.DOCUMENTS.items():
         if not body[kind]:
             continue

@@ -69,6 +69,7 @@ def extract() -> None:
             review_documents[kind] = result["review_document"]
     if not any(response[k]["status"] == "success" for k in sent):
         return
+    state.drop_result()
     body = combine(session.get("body"), response, sent)
     session["body"] = body
     session.pop("draft", None)
