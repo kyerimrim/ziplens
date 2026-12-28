@@ -164,6 +164,15 @@ def find_resident_numbers(text: str) -> list[str]:
     return [m.group() for m in matches if _is_resident(m)]
 
 
+def find_review_pii(text: str) -> list[tuple[str, str]]:
+    """검토용으로 가리는 개인정보의 (종류, 원문). 결과를 남기지 않아야 한다."""
+    spans = [s for s in _find_spans(text) if s.kind in _REVIEW_KINDS]
+    return [
+        (_LABELS[s.kind].strip("[]"), text[s.start : s.end])
+        for s in _without_overlap(text, spans)
+    ]
+
+
 def mask_for_external(
     text: str,
     names: list[str],
