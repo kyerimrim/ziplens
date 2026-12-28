@@ -1,19 +1,24 @@
-"""/extract의 HTTP 입출력."""
+"""/extract와 /review의 HTTP 입출력."""
 
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from backend.core.body import limited_stream
+from backend.core.body import json_body, limited_stream
 from backend.core.exceptions import AppException, BadRequestException
 from backend.core.response import ApiResponse
-from backend.document.review import extraction
-from backend.document.review.schemas import ExtractResponse
+from backend.document.review import extraction, service
+from backend.document.review.schemas import (
+    ExtractResponse,
+    ReviewRequest,
+    ReviewResponse,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -64,3 +69,11 @@ async def extract(request: Request) -> ApiResponse[ExtractResponse]:
         contract, registry = await _read_files(request)
         result = await run_in_threadpool(extraction.extract, contract, registry)
         return ApiResponse(data=result)
+
+
+@router.post("/review")
+def review(
+    body: Annotated[ReviewRequest, Depends(json_body(ReviewRequest))],
+) -> ApiResponse[ReviewResponse]:
+    with _guard():
+        return ApiResponse(data=service.review(body))
