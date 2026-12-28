@@ -115,6 +115,10 @@ uv run --with onnx python -m backend.law.evaluation.quantize # INT8 모델 만�
 uv run python -m backend.law.evaluation.run tune             # 설정용 평가 (--int8)
 uv run python -m backend.law.evaluation.benchmark            # 시간·메모리 측정
 uv run python -m backend.law.evaluation.run validate         # 검증용 평가. 방식을 고정한 뒤에만 실행
+
+# 특약 점검 평가 (ANL-04). 제공자는 LLM_PROVIDER로 고른다
+uv run python -m backend.analysis.terms.evaluation.run tune   # 조정용 20개
+uv run python -m backend.analysis.terms.evaluation.run final  # 규칙·지시문·모델을 고정한 뒤에만 실행
 ```
 
 **완료 조건:** `ruff check`, `ruff format --check`, `pytest`가 모두 통과한다.
