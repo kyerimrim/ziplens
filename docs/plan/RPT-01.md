@@ -81,55 +81,55 @@
 테스트 이름은 `test_rpt01_ac번호_동작` 형식이다. 아래에는 파일과 AC만 적는다.
 
 ### 4.1 백엔드
-- [ ] **T1** `/analyze`의 정상 응답과 잘못된 입력 (AC1, AC2, AC4)
+- [x] **T1** `/analyze`의 정상 응답과 잘못된 입력 (AC1, AC2, AC4)
   - 테스트: `test_analyze_api.py`. `review_samples`의 요청, `terms_samples`의 `FakeClient`와 `FakeLaws`를 재사용한다
   - 구현: `report/schemas.py`, `service.py`, `router.py`, `main.py` 등록 (R1, R2, E1, E2, E3)
-- [ ] **T2** 점검의 실패와 비노출 (AC3, AC5)
+- [x] **T2** 점검의 실패와 비노출 (AC3, AC5)
   - 테스트: `test_analyze_api.py`. 표식 문자열이 로그, 콘솔, 오류 응답에 없고 새 파일이 없는지 확인한다
   - 구현: `service.py`에서 점검마다 예외를 잡아 이름과 종류만 기록. 모두 실패하거나 준비가 실패하면 E5. 준비에서 나온 `AppException`은 그대로 전달 (R2, R3, E4, E5)
 
 ### 4.2 분석의 실행과 결과의 유효성
-- [ ] **T3** 분석 시작과 진행 화면 (AC6, AC7)
+- [x] **T3** 분석 시작과 진행 화면 (AC6, AC7)
   - 테스트: `test_analysis.py`. AC7은 기다리는 함수를 `st.stop()`으로 바꿔 그때의 화면을 본다
   - 구현: `api.analyze`, `analysis.py`의 시작과 작업 스레드, `analysis_view.py`, `app.py`의 화면 선택 (R4, R5)
-- [ ] **T4** 결과 화면으로 전환, 실패, 초기화 (AC8, AC12, AC19의 요청 실패)
+- [x] **T4** 결과 화면으로 전환, 실패, 초기화 (AC8, AC12, AC19의 요청 실패)
   - 테스트: `test_analysis.py`
   - 구현: `analysis.py`의 반영, `result_view.py`의 뼈대와 이동 버튼, `fields_view.py`의 삭제 안내. 예상하지 못한 화면 오류에도 진행 상태를 끝낸다 (R6, R7, R10, E6)
-- [ ] **T5** 늦게 도착한 응답 버리기 (AC22)
+- [x] **T5** 늦게 도착한 응답 버리기 (AC22)
   - 테스트: `test_analysis.py`. 반영 함수에 이전 식별값의 성공, 오류, `/review` 포함 응답을 넣는다
   - 구현: `analysis.py`의 식별값 확인 (R22, E9)
-- [ ] **T6** 결과의 삭제와 '바뀌기 전 결과' (AC9, AC10)
+- [x] **T6** 결과의 삭제와 '바뀌기 전 결과' (AC9, AC10)
   - 테스트: `test_result_validity.py`
   - 구현: `state.py`의 `change`와 `approve`, `upload_view.py`, `result_view.py`의 안내 (R8)
-- [ ] **T7** 승인의 자동 제거 (AC11)
+- [x] **T7** 승인의 자동 제거 (AC11)
   - 테스트: `test_result_validity.py`
   - 구현: 작업 스레드의 `/review`, `state.py`에서 나눈 반영 함수, R9의 안내 (R5, R9, E7)
 
 ### 4.3 결과의 표시
-- [ ] **T8** 카드 묶기, 구역, 개수와 안내 (AC13, AC14)
+- [x] **T8** 카드 묶기, 구역, 개수와 안내 (AC13, AC14)
   - 테스트: `test_result_view.py`
   - 구현: `cards.py`, `result_view.py`의 구역과 안내. 면책 문구는 `app.py`의 것을 그대로 쓴다 (R11, R12, R13)
-- [ ] **T9** 근거의 이름과 값, 말소된 권리 (AC15)
+- [x] **T9** 근거의 이름과 값, 말소된 권리 (AC15)
   - 테스트: `test_result_view.py`. 백엔드의 모든 `rule_id`에 이름이 있는지는 두 쪽을 함께 import하는 `test_rpt01_flow.py`에서 확인한다
   - 구현: `cards.py`의 이름, `result_view.py`의 값 표시. `STATUS_LABELS`를 재사용한다 (R14, R19)
-- [ ] **T10** 조문, AI 설명, 서식 없는 글 (AC17)
+- [x] **T10** 조문, AI 설명, 서식 없는 글 (AC17)
   - 테스트: `test_result_view.py`
   - 구현: `result_view.py` (R16, R17)
-- [ ] **T11** 날짜, 부분 추출, 실패한 점검 (AC18, AC19의 `None` 응답)
+- [x] **T11** 날짜, 부분 추출, 실패한 점검 (AC18, AC19의 `None` 응답)
   - 테스트: `test_result_view.py`
   - 구현: `result_view.py` (R18, R20, R21, E4)
-- [ ] **T12** 거주지 주소 가림 (AC16, AC25)
+- [x] **T12** 거주지 주소 가림 (AC16, AC25)
   - 테스트: `test_residence.py`. 가리는 함수와 화면을 함께 확인한다
   - 구현: `residence.py`, `fields_view.py`의 import, `result_view.py`의 모든 표시에 적용 (R15, E8)
-- [ ] **T13** '원문보기'의 독립 (AC24)
+- [x] **T13** '원문보기'의 독립 (AC24)
   - 테스트: `test_residence.py`
   - 구현: `result_view.py`의 토글과 회차 (R9, R23)
 
 ### 4.4 전체 흐름
-- [ ] **T14** 화면과 실제 백엔드 (AC20, AC21)
+- [x] **T14** 화면과 실제 백엔드 (AC20, AC21)
   - 테스트: `test_rpt01_flow.py`. AC20은 가짜 LLM과 가짜 법령으로 기본 실행에 넣고, AC21은 `integration`으로 실제 DB를 읽기만 한다
   - 구현: 드러난 문제만 고친다 (R1, R6, R11~R14, R16)
-- [ ] **T15** 실제 화면 서버에서 분석 중 초기화 (AC23)
+- [x] **T15** 실제 화면 서버에서 분석 중 초기화 (AC23)
   - 테스트: `test_server.py`(`integration`). 한 프로세스에 화면 서버를 하나만 만들 수 있어 기존 AC30 테스트와 fixture를 함께 쓴다
   - 구현: 드러난 문제만 고친다 (R22)
   - 확인: 브라우저에서 분석 중에 이전 버튼과 입력 칸이 보이지 않는지, '모두 지우기'가 바로 되는지 본다 (R5)
