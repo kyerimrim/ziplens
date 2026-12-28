@@ -41,45 +41,50 @@
 테스트 이름은 `test_law02_ac번호_동작` 형식이다. 아래에는 파일과 AC만 적는다.
 
 ### 4.1 인용 목록
-- [ ] **T1** 입출력 모델과 입력값 비노출 (AC22)
+- [x] **T1** 입출력 모델과 입력값 비노출 (AC22)
   - 테스트: `test_citations.py`
   - 구현: `schemas.py`에 모델 추가. 입력 모델 둘에 `hide_input_in_errors=True` (R13)
-- [ ] **T2** 형식, 근거, DB 조회 순서의 판정 (AC1, AC2, AC3, AC4)
+- [x] **T2** 형식, 근거, DB 조회 순서의 판정 (AC1, AC2, AC3, AC4)
   - 테스트: `test_citations.py`, `conftest.py`의 fixture
   - 구현: `citations.py`의 `verify_citations`와 조문별 조회 보관 (R1, R2, R4, R12, E2)
-- [ ] **T3** 구절 대조 (AC5, AC6)
+- [x] **T3** 구절 대조 (AC5, AC6)
   - 테스트: `test_citations.py`
   - 구현: `citations.py`의 표기 정리와 비교 (R3)
-- [ ] **T4** 근거 버전과 입력 상한 (AC16의 인용 목록, AC20)
+- [x] **T4** 근거 버전과 입력 상한 (AC16의 인용 목록, AC20)
   - 테스트: `test_citations.py`. 근거가 두 번 있고 하나만 다른 경우 포함
   - 구현: `citations.py`의 시행일·원문 비교와 맨 앞의 상한 검사 (R2, E5)
 
 ### 4.2 본문
-- [ ] **T5** 법령명이 적힌 조문과 연결 (AC7, AC8, AC16의 본문)
+- [x] **T5** 법령명이 적힌 조문과 연결 (AC7, AC8, AC16의 본문)
   - 테스트: `test_citation_text.py`. AC8과 AC16은 `verify_citations`로 확인
   - 구현: `citation_text.py`의 본문 정리, 법령명·조문 읽기, 연결어, 금액 제외. `citations.py`에 연결 (R5, R6, E3)
-- [ ] **T6** 다른 법령, 계약 조항, 출처 불명 (AC9, AC17, AC19)
+- [x] **T6** 다른 법령, 계약 조항, 출처 불명 (AC9, AC17, AC19)
   - 테스트: `test_citation_text.py`. AC17의 인용 목록은 `test_citations.py`
   - 구현: `citation_text.py`의 앞 글자·수식어 검사와 계약 표시 (R6, R7, R8)
-- [ ] **T7** 잘못된 번호와 전각·보이지 않는 문자 (AC18)
+- [x] **T7** 잘못된 번호와 전각·보이지 않는 문자 (AC18)
   - 테스트: `test_citation_text.py`. `제3조 ①`과 `제623조 9항` 추가. 인용 목록의 조문번호는 `test_citations.py`
   - 구현: `citation_text.py`의 번호 전체 읽기 (R5)
-- [ ] **T8** 항, 호·목, 판례 (AC10, AC11)
+- [x] **T8** 항, 호·목, 판례 (AC10, AC11)
   - 테스트: `test_citation_text.py`
   - 구현: `citation_text.py`의 항 번호 읽기, 호·목과 사건번호, 결과 순서 (R5, R9, R10, R11)
 
 ### 4.3 전체 확인
-- [ ] **T9** 실패 전달, 호출 횟수, 비노출 (AC12, AC13)
+- [x] **T9** 실패 전달, 호출 횟수, 비노출 (AC12, AC13)
   - 테스트: `test_citations.py`. 로그, 예외 메시지, 결과의 JSON에서 표식 문자열을 찾음
   - 구현: 어긋난 부분만 수정 (R12, R13, E1, E4)
-- [ ] **T10** 수집본 전체와 처리 시간 (AC14, AC21)
+- [x] **T10** 수집본 전체와 처리 시간 (AC14, AC21)
   - 테스트: `test_citations.py`(AC14, AC21의 구절), `test_citation_text.py`(AC21의 본문)
   - 구현: 어긋난 부분만 수정 (R3, R9, R15)
-- [ ] **T11** 실제 DB (AC15)
+- [x] **T11** 실제 DB (AC15)
   - 테스트: `test_law_db.py`. 기존 임시 데이터베이스 fixture 사용
   - 구현: 없음. 근거 20개의 처리 시간도 한 번 재서 보고 (R2, R4)
-- [ ] **T12** (마무리) 완료 표시
+- [x] **T12** (마무리) 완료 표시
   - 전체 완료 조건을 통과하면 이 목록과 `feature.md`의 LAW-02를 `[x]`로 바꿈
+
+### 4.4 대조
+- [x] **T13** (대조) 연결어 뒤의 금액을 조문으로 읽지 않음 (AC7)
+  - 테스트: `test_citation_text.py`
+  - 구현: `citation_text.py` (R5)
 
 R14는 ANL-04와 LAW-03에서 구현하고 확인한다.
 

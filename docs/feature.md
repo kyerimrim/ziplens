@@ -37,7 +37,7 @@
 | [x] | ANL-02 | [필수] | 등기부 구조화 | DOC-01, DOC-02, ANL-01 | [ANL-02.md](./specs/ANL-02.md) |
 | [x] | DOC-03 | [필수] | 사용자 검토·수정 | DOC-02, ANL-01, ANL-02 | [DOC-03.md](./specs/DOC-03.md) |
 | [ ] | LAW-01 | [필수] | 법령 조문 검색 | - | [LAW-01.md](./specs/LAW-01.md) |
-| [ ] | LAW-02 | [필수] | 인용 검증 | LAW-01 | [LAW-02.md](./specs/LAW-02.md) |
+| [x] | LAW-02 | [필수] | 인용 검증 | LAW-01 | [LAW-02.md](./specs/LAW-02.md) |
 | [ ] | ANL-03 | [필수] | 문서 대조 규칙 | DOC-03 | [ANL-03.md](./specs/ANL-03.md) |
 | [ ] | ANL-04 | [필수] | 특약 위험 신호 점검 | DOC-03, LAW-01, LAW-02 | [ANL-04.md](./specs/ANL-04.md) |
 | [ ] | LAW-03 | [필수] | 법령 Q&A 챗봇 | LAW-01, LAW-02 | [LAW-03.md](./specs/LAW-03.md) |
