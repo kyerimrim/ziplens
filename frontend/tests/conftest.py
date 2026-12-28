@@ -12,4 +12,5 @@ def backend(monkeypatch: pytest.MonkeyPatch) -> Backend:
     fake = Backend()
     monkeypatch.setattr(api, "extract", fake.extract)
     monkeypatch.setattr(api, "review", fake.review)
+    monkeypatch.setattr(api, "analyze", fake.analyze)
     return fake

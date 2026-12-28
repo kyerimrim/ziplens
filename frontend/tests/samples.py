@@ -96,6 +96,27 @@ class Backend:
         self.extract_error: str | None = None
         self.registry_error: str | None = None
         self.match = "일치"
+        self.analyses: list[dict] = []
+        self.analyze_errors: list[str | None] = []
+        self.response: dict = {"documents": None, "term_signals": []}
+        self.pending: list[dict] = []
+        self.addresses: list[str] = [HOME]
+        self.overflow = False
+
+    def analyze(self, body: dict) -> dict:
+        """요청을 기록하고 정해 둔 응답이나 오류를 돌려준다."""
+        self.analyses.append(copy.deepcopy(body))
+        if self.analyze_errors and (error := self.analyze_errors.pop(0)):
+            raise api.ApiError(error)
+        return copy.deepcopy(self.response)
+
+    def _state(self, token: str) -> dict:
+        """마스킹 후보를 만든다."""
+        return {
+            "token": token,
+            "addresses": list(self.addresses),
+            "overflow": self.overflow,
+        }
 
     def extract(self, files: dict) -> dict:
         """올린 문서만 담은 응답을 만든다."""
@@ -121,7 +142,7 @@ class Backend:
             **{k: documents[k] if k in files else None for k in documents},
             "identity_matches": [match],
             "extraction_id": f"id-{number}",
-            "masking_state": {"token": f"state-{number}"},
+            "masking_state": self._state(f"state-{number}"),
         }
 
     def review(self, body: dict) -> dict:
@@ -135,6 +156,14 @@ class Backend:
             for term in data["contract"]["special_terms"]["value"] or []:
                 term["text"] = term["text"].replace("010-1234-5678", "[전화번호]")
                 terms.append(dict(term))
+        people = []
+        if data["contract"]:
+            for group in ("landlords", "tenants", "agents"):
+                people += data["contract"][group]
+        for person in people:
+            address = person["address"]["value"]
+            if address and address not in self.addresses:
+                self.addresses.append(address)
         matches = data["identity_matches"]
         if data["contract_extraction_id"] != data["registry_extraction_id"]:
             landlords = data["contract"]["landlords"] if data["contract"] else []
@@ -153,11 +182,11 @@ class Backend:
             "contract": data["contract"],
             "registry": data["registry"],
             "identity_matches": matches,
-            "masking_state": {"token": "merged"},
+            "masking_state": self._state("merged"),
             "extra_phrases": data["extra_phrases"],
             "excluded_phrase_count": 0,
             "cleared_fields": [],
-            "pending_fields": [],
+            "pending_fields": list(self.pending),
             "preview": {"terms": terms, "token": "p"} if terms else None,
             "preview_error": None,
         }
