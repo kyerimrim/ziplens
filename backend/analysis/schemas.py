@@ -5,6 +5,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 from pydantic import Field as PydanticField
 
+from backend.core.signals import Signal
+
 
 class _Private(BaseModel):
     """검증 오류 메시지에 입력값을 넣지 않는 모델."""
@@ -143,3 +145,13 @@ class RegistryExtraction(_Private):
 
     fields: RegistryFields
     owner_identifiers: list[OwnerIdentifier]
+
+
+class DocumentCheckResult(_Private):
+    """문서 대조 결과."""
+
+    signals: list[Signal]
+    cancelled_rights: list[str]
+    analysis_date: date
+    issued_date: date | None
+    elapsed_days: int | None
