@@ -72,3 +72,26 @@ def test_law01_ac12_law_settings_out_of_range_fail(name: str, value: float) -> N
     # when / then
     with pytest.raises(ValidationError):
         Settings(_env_file=None, HMAC_SECRET_KEY="0f" * 32, **DB, **{name: value})
+
+
+TERM_BOUNDS = {
+    "TERM_LLM_MAX_TERMS": (1, 500),
+    "TERM_LLM_MAX_CHARS": (1, 2000),
+    "TERM_LLM_CONCURRENCY": (1, 16),
+    "LLM_TIMEOUT_SECONDS": (1, 180),
+    "TERM_CHECK_TIMEOUT_SECONDS": (1, 480),
+}
+
+
+@pytest.mark.parametrize(("name", "bounds"), TERM_BOUNDS.items())
+def test_anl04_ac9_term_settings_bounds(name: str, bounds: tuple[int, int]) -> None:
+    """특약 점검 설정은 경계값을 받고 바로 밖의 값은 불러오지 못한다."""
+    # given
+    base = {"_env_file": None, "HMAC_SECRET_KEY": "0f" * 32, **DB}
+
+    # when / then
+    for value in bounds:
+        assert getattr(Settings(**base, **{name: value}), name) == value
+    for value in (bounds[0] - 1, bounds[1] + 1):
+        with pytest.raises(ValidationError):
+            Settings(**base, **{name: value})
