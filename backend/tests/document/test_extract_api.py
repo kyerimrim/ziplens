@@ -12,6 +12,7 @@ from backend.tests.document.review_samples import (
     contract_pdf,
     encrypted_pdf,
     registry_pdf,
+    request_of,
     upload,
 )
 
@@ -154,7 +155,7 @@ def test_doc03_ac31_structure_receives_raw_text(
 def test_doc03_ac48_too_many_rights_fails_document(
     monkeypatch: pytest.MonkeyPatch, count: int, status: str
 ) -> None:
-    """권리가 501건이면 등기부만 실패하고 500건은 통과한다."""
+    """권리가 501건이면 등기부만 실패하고 500건은 검토까지 통과한다."""
     # given
     eulgu = [
         line
@@ -179,3 +180,5 @@ def test_doc03_ac48_too_many_rights_fails_document(
     assert data["contract"]["status"] == "success"
     if status == "failed":
         assert "너무 많아" in data["registry"]["error_message"]
+    else:
+        assert client.post("/review", json=request_of(data)).status_code == 200

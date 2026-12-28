@@ -10,7 +10,7 @@ from backend.analysis.schemas import (
     RegistryExtraction,
 )
 from backend.document.review import identity
-from backend.tests.document.review_samples import extracted
+from backend.tests.document.review_samples import extracted, request, review
 
 
 def _pair(
@@ -81,3 +81,86 @@ def test_doc03_ac7_only_matching_landlord() -> None:
     # then
     assert (first.result, first.owner_id) == ("일치", "owner-2")
     assert (second.result, second.owner_id, second.token) == ("확인 불가", None, None)
+
+
+def _two_matches() -> dict:
+    """임대인과 소유자가 2명씩이고 모두 일치인 요청을 만든다."""
+    people = [A, ("이영희", "700101")]
+    contract, registry = _pair(people, people)
+    matches = identity.compare(contract, registry, "id")
+    body = request(
+        identity_matches=[m.model_dump() for m in matches],
+        contract_extraction_id="id",
+        registry_extraction_id="id",
+    )
+    body["contract"] = contract.fields.model_dump(mode="json")
+    body["registry"] = registry.fields.model_dump(mode="json")
+    return body
+
+
+def _results(body: dict) -> dict:
+    """임대인별 비교 결과를 돌려준다."""
+    return {m["party_id"]: m["result"] for m in review(body)["identity_matches"]}
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (
+            lambda b: b["contract"]["landlords"][0]["name"].update(value="박민수"),
+            {"landlord-1": "확인 불가", "landlord-2": "일치"},
+        ),
+        (lambda b: b["contract"]["landlords"].pop(0), {"landlord-2": "일치"}),
+        (
+            lambda b: b["registry"]["owners"]["value"][0]["name"].update(value="박"),
+            {"landlord-1": "확인 불가", "landlord-2": "일치"},
+        ),
+        (
+            lambda b: b["registry"]["owners"]["value"].pop(0),
+            {"landlord-1": "확인 불가", "landlord-2": "일치"},
+        ),
+        (
+            lambda b: b["contract"]["landlords"].append({"party_id": "landlord-3"}),
+            {"landlord-1": "일치", "landlord-2": "일치", "landlord-3": "확인 불가"},
+        ),
+    ],
+)
+def test_doc03_ac9_changes_invalidate_only_affected(
+    change: object, expected: dict
+) -> None:
+    """이름을 고치거나 지운 사람의 결과만 무효가 된다."""
+    # given
+    body = _two_matches()
+    change(body)
+
+    # when / then
+    assert _results(body) == expected
+
+
+def test_doc03_ac10_spaces_keep_and_unknown_stays() -> None:
+    """공백과 다른 항목만 바꾸면 유지하고, 확인 불가는 되돌려도 그대로다."""
+    # given
+    body = _two_matches()
+    name = body["contract"]["landlords"][0]["name"]
+    name.update(value="홍 길 동", confirmed=True)
+    body["contract"]["deposit"]["value"] = 1
+    kept = _results(body)
+
+    # when
+    name["value"] = "박민수"
+    body["identity_matches"] = review(body)["identity_matches"]
+    name["value"] = "홍길동"
+
+    # then
+    assert kept["landlord-1"] == "일치"
+    assert _results(body)["landlord-1"] == "확인 불가"
+
+
+def test_doc03_ac33_new_registry_extraction_invalidates() -> None:
+    """등기부만 다시 추출하면 ID와 이름이 같아도 확인 불가다."""
+    # given
+    body = _two_matches()
+    body["registry_extraction_id"] = "new"
+
+    # when / then
+    assert set(_results(body).values()) == {"확인 불가"}
