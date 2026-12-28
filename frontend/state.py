@@ -68,6 +68,17 @@ def next_round() -> None:
     st.session_state["round"] = st.session_state.get("round", 0) + 1
 
 
+def drop_result() -> None:
+    st.session_state.pop("result", None)
+    st.session_state.pop("stale", None)
+
+
+def mark_stale() -> None:
+    """결과가 있으면 '바뀌기 전 결과'로 표시한다."""
+    if "result" in st.session_state:
+        st.session_state["stale"] = True
+
+
 def submit(body: dict, keep_approval: bool = False) -> None:
     """/review로 검증한다. 실패하면 입력을 미검증으로 남기고 승인을 지운다."""
     session = st.session_state
@@ -77,10 +88,21 @@ def submit(body: dict, keep_approval: bool = False) -> None:
     try:
         data = api.review(body)
     except api.ApiError as error:
-        session["draft"] = body
-        session["error"] = error.message
-        session.pop("approval", None)
+        apply_review_error(body, error.message)
         return
+    apply_review(body, data)
+
+
+def apply_review_error(body: dict, message: str) -> None:
+    """검증하지 못한 입력을 남기고 승인을 지운다."""
+    st.session_state["draft"] = body
+    st.session_state["error"] = message
+    st.session_state.pop("approval", None)
+
+
+def apply_review(body: dict, data: dict) -> None:
+    """/review 응답을 검증된 값으로 반영한다."""
+    session = st.session_state
     state = data["masking_state"]
     session["body"] = {
         **body,
@@ -102,6 +124,11 @@ def submit(body: dict, keep_approval: bool = False) -> None:
 @safe
 def change(mutate: Callable[[dict], None], keep_approval: bool = False) -> None:
     """지금 값의 사본을 고쳐 검증한다."""
+    # keep_approval은 확인 체크만 바꾼 경우다. 그 밖에는 값이 바뀌어 결과를 버린다.
+    if keep_approval:
+        mark_stale()
+    else:
+        drop_result()
     body = copy.deepcopy(current())
     mutate(body)
     submit(body, keep_approval)
@@ -124,6 +151,7 @@ def cancel() -> None:
 def approve() -> None:
     if not unverified():
         st.session_state["approval"] = st.session_state["view"]["preview"]
+        mark_stale()
 
 
 def forget_uploads(files: list) -> None:

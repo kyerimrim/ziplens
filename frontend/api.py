@@ -44,3 +44,8 @@ def extract(files: dict[str, list[tuple[str, bytes]]]) -> dict:
 
 def review(body: dict) -> dict:
     return _post("/review", json=body)
+
+
+def analyze(body: dict) -> dict:
+    """body는 AnalyzeRequest 모양이다."""
+    return _post("/analyze", json=body)
