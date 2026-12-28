@@ -2,7 +2,9 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.law.schemas import LawArticle
 
 
 class _Private(BaseModel):
@@ -37,3 +39,5 @@ class Signal(_Private):
     reason_code: str
     reason: str
     evidence: list[SignalEvidence]
+    articles: list[LawArticle] = Field(default_factory=list)
+    explanation: str | None = None

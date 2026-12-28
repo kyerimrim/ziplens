@@ -2,10 +2,11 @@ from datetime import date
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic import Field as PydanticField
 
-from backend.core.signals import Signal
+from backend.core.signals import Signal, SignalStatus
+from backend.law.schemas import Citation
 
 
 class _Private(BaseModel):
@@ -155,3 +156,46 @@ class DocumentCheckResult(_Private):
     analysis_date: date
     issued_date: date | None
     elapsed_days: int | None
+
+
+Verdict = Literal["needs_check", "no_issue", "unsure"]
+
+
+class LlmTermJudgement(_Private):
+    """LLM이 내는 특약 하나의 판정. 길이는 제공자가 강제하지 않아 여기서 검사한다."""
+
+    model_config = ConfigDict(hide_input_in_errors=True, extra="forbid")
+
+    verdict: Verdict
+    explanation: str
+    citations: list[Citation]
+
+    @field_validator("explanation")
+    @classmethod
+    def check_explanation(cls, value: str) -> str:
+        if not value.strip() or len(value) > 1000:
+            raise ValueError("설명은 1~1000자여야 합니다.")
+        return value
+
+    @field_validator("citations")
+    @classmethod
+    def check_citations(cls, value: list[Citation]) -> list[Citation]:
+        if len(value) > 10:
+            raise ValueError("인용은 10개까지입니다.")
+        return value
+
+
+class LlmTrace(_Private):
+    """LLM 원시 판정의 기록. 특약과 설명은 담지 않는다."""
+
+    verdict: Verdict
+    citation_count: int
+    verified_count: int
+
+
+class TermCheckResult(_Private):
+    """특약 점검 결과. initial_statuses와 llm_traces는 서버 전용이다."""
+
+    signals: list[Signal]
+    initial_statuses: dict[str, SignalStatus] = PydanticField(exclude=True)
+    llm_traces: dict[str, LlmTrace] = PydanticField(exclude=True)
