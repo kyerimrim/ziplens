@@ -158,6 +158,12 @@ def mask_for_review(document: ExtractedDocument) -> MaskedDocument:
     return MaskedDocument(pages=pages, detections=detections)
 
 
+def find_resident_numbers(text: str) -> list[str]:
+    """원문의 주민등록번호를 나온 순서대로 돌려준다. 결과를 남기지 않아야 한다."""
+    matches = _RESIDENT.finditer(text.translate(_NORMALIZE))
+    return [m.group() for m in matches if _is_resident(m)]
+
+
 def mask_for_external(
     text: str,
     names: list[str],
@@ -230,7 +236,7 @@ def _find_spans(
     spans += [
         _Span("resident_number", *m.span())
         for m in _RESIDENT.finditer(text)
-        if m["sep"] or _is_date(m["birth"])
+        if _is_resident(m)
     ]
     spans += [
         _Span("birth_date", *m.span("value"))
@@ -324,6 +330,11 @@ def _merge(spans: list[tuple[int, int]]) -> list[_Span]:
         else:
             merged.append(_Span("address", start, end))
     return merged
+
+
+def _is_resident(match: re.Match[str]) -> bool:
+    """구분자가 없으면 앞 6자리가 날짜여야 주민등록번호로 본다."""
+    return bool(match["sep"]) or _is_date(match["birth"])
 
 
 def _is_date(yymmdd: str) -> bool:

@@ -33,8 +33,8 @@
 |---|---|---|---|---|---|
 | [ ] | DOC-01 | [필수] | 업로드·텍스트 추출 | - | [DOC-01.md](./specs/DOC-01.md) |
 | [x] | DOC-02 | [필수] | 개인정보 탐지·마스킹 | DOC-01 | [DOC-02.md](./specs/DOC-02.md) |
-| [ ] | ANL-01 | [필수] | 계약서 구조화 | DOC-01 | [ANL-01.md](./specs/ANL-01.md) |
-| [ ] | ANL-02 | [필수] | 등기부 구조화 | DOC-01 | [ANL-02.md](./specs/ANL-02.md) |
+| [x] | ANL-01 | [필수] | 계약서 구조화 | DOC-01, DOC-02 | [ANL-01.md](./specs/ANL-01.md) |
+| [ ] | ANL-02 | [필수] | 등기부 구조화 | DOC-01, DOC-02 | [ANL-02.md](./specs/ANL-02.md) |
 | [ ] | DOC-03 | [필수] | 사용자 검토·수정 | DOC-02, ANL-01, ANL-02 | [DOC-03.md](./specs/DOC-03.md) |
 | [ ] | LAW-01 | [필수] | 법령 조문 검색 | - | [LAW-01.md](./specs/LAW-01.md) |
 | [ ] | LAW-02 | [필수] | 인용 검증 | LAW-01 | [LAW-02.md](./specs/LAW-02.md) |
@@ -47,7 +47,7 @@
 | [ ] | DOC-04 | [선택] | 추가 파일 확인 | DOC-01~03, ANL-02, ANL-03, RPT-02 | [DOC-04.md](./specs/DOC-04.md) |
 | [ ] | LAW-04 | [선택] | 챗 로그 저장(동의 시) | LAW-03 | [LAW-04.md](./specs/LAW-04.md) |
 
-처리 흐름: 업로드·추출(DOC-01) → 마스킹(DOC-02) → 구조화(ANL-01/02) → 사용자 검토(DOC-03) → 대조(ANL-03) + 특약 점검(ANL-04, LAW-01/02 사용) → 결과(RPT-01) → 세션 데이터 삭제
+처리 흐름: 업로드·추출(DOC-01) → 검토용 마스킹(DOC-02) → 구조화(ANL-01/02) → 주민등록번호 앞 6자리 비교 후 폐기(DOC-03 `/extract`) → 사용자 검토·수정(DOC-03) → 외부 전송용 마스킹(DOC-02)과 전송 승인(DOC-03) → 대조(ANL-03) + 특약 점검(ANL-04, LAW-01/02 사용) → 결과(RPT-01) → 세션 데이터 삭제
 
 ---
 
@@ -59,7 +59,7 @@
 | `Field[T]` | ANL-01 | `value`, `source_text`, `confidence`, `confirmed` |
 | `PageText`, `ExtractedDocument` | DOC-01 | |
 | `PiiDetection`, `MaskedDocument` | DOC-02 | 원문 PII 값은 담지 않음 |
-| `ContractFields`, `SpecialTerm` | ANL-01 | |
+| `ContractFields`, `ContractParty`, `SpecialTerm`, `ContractExtraction`, `LandlordIdentifier` | ANL-01 | `ContractExtraction`, `LandlordIdentifier`는 서버 전용 |
 | `RegistryFields`, `Owner`, `Restriction`, `Mortgage` | ANL-02 | |
 | `ExtractResponse` | DOC-03 | `/extract` 응답 |
 | `AnalyzeRequest`, `AnalyzeResponse` | DOC-03, RPT-01 | |
@@ -104,3 +104,7 @@
 | 2026-12-24 | DOC-02 | 외부 전송용 마스킹은 사용자가 추가한 문구(`extra_phrases`)도 `[가림]`으로 가린다. 자동 마스킹은 해제할 수 없다. |
 | 2026-12-24 | DOC-03 | 외부 LLM에 보내기 전에 마스킹한 특약을 보여 주고 승인을 받는다. 사용자는 추가로 가릴 문구를 입력할 수 있다. 승인한 뒤 텍스트가 바뀌면 승인을 무효로 하고 다시 받는다. |
 | 2026-12-24 | ANL-04 | 사용자가 승인한 텍스트와 전송할 텍스트가 완전히 같고 서버의 개인정보 재검증을 통과할 때만 외부 LLM을 호출한다. 승인하지 않으면 LLM 판정은 `점검 보류`로 두고 규칙 기반 점검은 계속한다. |
+| 2026-12-28 | ANL-01, ANL-02 | 의존에 DOC-02를 추가하고 1장의 표와 처리 흐름을 고쳤다. 페이지 전체를 검토용으로 마스킹한 뒤 추출하며, 화면으로 나가는 모든 문자열에 적용한다. |
+| 2026-12-28 | 2장 공통 모델 | ANL-01에 `ContractParty`, `ContractExtraction`, `LandlordIdentifier`를 추가했다. 뒤의 두 모델은 서버 전용이다. |
+| 2026-12-28 | DOC-03 | 주민등록번호 앞 6자리는 `/extract` 요청 안에서 한 번 비교하고, 성공과 실패 모두 응답 전에 폐기한다. 뒷자리는 어떤 모델에도 담지 않는다. 임대인이나 소유자의 이름을 고치거나 삭제하면 해당 비교 결과를 `확인 불가`로 바꾼다. 조건은 ANL-01 명세의 R15, R16을 따른다. |
+| 2026-12-28 | DOC-03, ANL-04 | `unreadable_pages`가 있으면 화면에 부분 추출임을 알린다. 이때 사용자가 특약을 확인하지 않았으면 특약 점검은 `신호 없음`이 아니라 `점검 보류`다. |
