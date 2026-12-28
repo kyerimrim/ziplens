@@ -4,8 +4,14 @@ import pytest
 from sqlalchemy import Engine, create_engine, event
 
 from backend.law import embedding, loader, service, snapshot
+from backend.law.citations import verify_citations
 from backend.law.repository import LawRepository
-from backend.law.schemas import LawData, LawSearchRequest
+from backend.law.schemas import (
+    Citation,
+    CitationRequest,
+    LawData,
+    LawSearchRequest,
+)
 from backend.tests.law import fakes
 
 pytestmark = pytest.mark.integration
@@ -174,3 +180,31 @@ def test_law01_ac25_search_sees_one_point_in_time(
     assert done == [True]
     assert during == ({"2026-01-02"}, {"제8조"})
     assert after == ({"2026-02-03"}, {"제9조"})
+
+
+def test_law02_ac15_citations_against_real_db(
+    law_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """실제 DB에서 읽은 조문을 근거로 인용을 검증한다."""
+    # given
+    model = fakes.FakeModel()
+    loader.load(snapshot.read(), model, LawRepository(law_engine))
+    _connect(monkeypatch, law_engine, model)
+    article = service.find_article(fakes.CIVIL, "제623조")
+    quote = "임대인은 목적물을 임차인에게 인도하고"
+
+    # when
+    result = verify_citations(
+        CitationRequest(
+            citations=[
+                Citation(law_name=fakes.CIVIL, article_number=number, quote=quote)
+                for number in ("제623조", "제750조")
+            ],
+            text="",
+            evidence=[article],
+        )
+    )
+
+    # then
+    assert [c.status for c in result.checks] == ["VERIFIED", "NOT_IN_EVIDENCE"]
+    assert result.checks[0].article.source_url.startswith("https://www.law.go.kr/")

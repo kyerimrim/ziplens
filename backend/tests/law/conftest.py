@@ -10,6 +10,8 @@ from alembic.config import Config
 from sqlalchemy import Engine, create_engine
 
 from backend.core.session import database_url
+from backend.law import loader, service, snapshot
+from backend.tests.law import fakes
 
 INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
@@ -33,3 +35,12 @@ def law_engine() -> Iterator[Engine]:
         with admin.connect() as connection:
             connection.exec_driver_sql(f'DROP DATABASE "{name}" WITH (FORCE)')
         admin.dispose()
+
+
+@pytest.fixture
+def law_repository(monkeypatch: pytest.MonkeyPatch) -> fakes.FakeRepository:
+    """커밋된 수집본을 가짜 모델로 적재한 저장소를 조회에 쓰게 한다."""
+    repository = fakes.FakeRepository()
+    loader.load(snapshot.read(), fakes.FakeModel(), repository)
+    monkeypatch.setattr(service, "LawRepository", lambda: repository)
+    return repository
