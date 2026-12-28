@@ -3,14 +3,18 @@
 > 상태: 승인 | 명세: [ANL-01.md](../specs/ANL-01.md) | 수정일: 2026-12-28
 
 ## 1. 접근 방법
-새 파일 `backend/analysis/contract.py`에 `structure_contract(document: ExtractedDocument) -> ContractExtraction`을 둔다. 먼저 DOC-02의 `mask_for_review`로 문서 전체를 마스킹하고, 마스킹한 텍스트를 페이지 번호와 추출 방식이 붙은 줄 목록으로 바꾼다. 줄 목록에서 제외할 구역(별지, 이전 계약 칸)을 빼고 본문, 특약란, 서명란으로 나눈 뒤 항목별 함수가 값을 찾아 `Field`를 만든다. 원문은 임대인의 주민등록번호를 찾을 때만 쓰며, 마스킹 결과의 `resident_number` 탐지 순서와 짝지어 어느 임대인의 번호인지 정한다. 앞 6자리는 `LandlordIdentifier`에만 담고, 13자리는 같은 사람인지 판단하는 함수 안에서만 쓴다.
+새 패키지 `backend/analysis/contract/`에 `structure_contract(document: ExtractedDocument) -> ContractExtraction`을 둔다. 먼저 DOC-02의 `mask_for_review`로 문서 전체를 마스킹하고, 마스킹한 텍스트를 페이지 번호와 추출 방식이 붙은 줄 목록으로 바꾼다. 줄 목록에서 제외할 구역(별지, 이전 계약 칸)을 빼고 본문, 특약란, 서명란으로 나눈 뒤 항목별 함수가 값을 찾아 `Field`를 만든다. 원문은 임대인의 주민등록번호를 찾을 때만 쓰며, 마스킹 결과의 `resident_number` 탐지 순서와 짝지어 어느 임대인의 번호인지 정한다. 앞 6자리는 `LandlordIdentifier`에만 담고, 13자리는 같은 사람인지 판단하는 함수 안에서만 쓴다.
 
 ## 2. 파일 구조
 | 경로 | 구분 | 역할 |
 |---|---|---|
 | `backend/analysis/__init__.py` | 생성 | 패키지 표시 |
 | `backend/analysis/schemas.py` | 생성 | 명세 4장의 모델 |
-| `backend/analysis/contract.py` | 생성 | 줄·구역 나누기, 항목별 추출, 금액·날짜 변환, `structure_contract` |
+| `backend/analysis/contract/__init__.py` | 생성 | `structure_contract` 다시 내보내기 |
+| `backend/analysis/contract/common.py` | 생성 | 여러 모듈이 함께 쓰는 줄·값 타입과 `Field` 조립 |
+| `backend/analysis/contract/parser.py` | 생성 | 전체 분석 흐름, 줄·구역 나누기, 특약 추출 |
+| `backend/analysis/contract/parties.py` | 생성 | 당사자 추출, 주민등록번호 앞 6자리 연결 |
+| `backend/analysis/contract/fields.py` | 생성 | 소재지·금액·날짜 추출과 변환 |
 | `backend/document/masking.py` | 수정 | `find_resident_numbers` 추가. 기존 함수의 동작은 바꾸지 않음 |
 | `backend/tests/analysis/contract_samples.py` | 생성 | 두 양식의 가상 계약서 줄을 만드는 함수 |
 | `backend/tests/analysis/test_contract.py` | 생성 | AC1~AC31 |
@@ -19,7 +23,8 @@
 | 항목 | 결정 | 이유 | 구분 |
 |---|---|---|---|
 | 실제 서식과의 차이 | 명세 R2~R6을 먼저 보완 | 실제 서식에서 ★필드가 틀리거나 비는 것을 막는다 | 사용자 답변 |
-| 파일 위치 | `service.py`가 아닌 `contract.py` | 같은 폴더에 등기부 구조화(ANL-02)가 들어온다. `masking.py`와 같은 방식이다 | 가정 |
+| 파일 위치 | `service.py`가 아닌 `contract/` 패키지 | 같은 폴더에 등기부 구조화(ANL-02)가 들어온다 | 가정 |
+| 책임별 분리 | `common`·`parser`·`parties`·`fields`. 의존 방향은 `parser` → `parties`·`fields` → `common` | 760줄 파일의 가독성을 높인다. 공통 요소를 `common`에 두어 순환 참조를 막는다 | 사용자 답변 |
 | `Field` 이름 충돌 | `schemas.py`에서 pydantic의 `Field`를 `PydanticField`로 import | 명세의 모델 이름 `Field[T]`를 지킨다 | 가정 |
 | 앞 6자리 숨기기 | `repr=False`, `exclude=True`, `hide_input_in_errors=True` | 출력과 직렬화, 오류 메시지에 값이 없음을 pydantic 2.14로 확인했다. 단, `ValidationError.errors()`에는 입력값이 남으므로 이 결과를 로그나 응답에 쓰지 않는다 | 가정 |
 | 원문 번호와 위치 연결 | 페이지마다 원문 번호의 개수와 `resident_number` 탐지 개수가 같을 때만 순서대로 짝지음. 다르면 `None` | 치환으로 글자 위치가 바뀐다. 확실하지 않은 번호를 다른 사람에게 붙이지 않는다 | 가정 |
@@ -78,6 +83,10 @@
 - [x] **T15** 변환할 수 없는 금액을 형식 오류로 처리 (AC31)
   - 테스트: `test_anl01_ac31_unconvertible_amount_is_format_error`, `test_anl01_ac31_blank_or_clause_is_not_found`
   - 구현: `contract.py`의 금액 라벨 처리 (R6, E1, E3)
+
+- [x] **T16** `contract.py`를 책임별 모듈로 분리. 동작은 바꾸지 않음
+  - 테스트: 기존 테스트를 수정 없이 통과하고, 분리 전후의 결과가 같음
+  - 구현: `contract/` 패키지. T1~T15의 `contract.py`는 분리 전 파일이다
 
 R15의 비교·폐기와 R16의 무효화 가운데 DOC-03이 맡는 부분은 이 계획에 넣지 않는다.
 
