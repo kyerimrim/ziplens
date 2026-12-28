@@ -100,6 +100,7 @@ docs/specs/       # 기능별 상세 명세
 ```
 uv sync                                  # 의존성 설치
 uv run fastapi dev backend/main.py       # 개발 서버
+uv run python -m frontend.server         # 화면 서버
 uv run ruff check .                      # lint
 uv run ruff format --check .             # 포맷 확인
 uv run pytest                            # 기본 테스트
