@@ -1,5 +1,7 @@
 # LAW-01 법령 조문 검색 구현 계획
 
+> 진행: 기능 구현 완료·성능 검증 미완료 (T15, T16은 추후)
+>
 > 상태: 승인 | 명세: [LAW-01.md](../specs/LAW-01.md) | 수정일: 2026-12-28
 
 ## 1. 접근 방법
@@ -92,55 +94,55 @@
 테스트 이름은 `test_law01_ac번호_동작` 형식이다. 아래에는 파일과 AC만 적는다.
 
 ### 4.1 사전 검증
-- [ ] **T1** 네 가지 전제 확인 (AC26)
+- [x] **T1** 네 가지 전제 확인 (AC26)
   - 테스트: `test_eval_record.py`. 네 항목마다 날짜, 환경, 측정값, 통과 여부가 있는지 확인
   - 구현: 새 패키지와 모델을 받고, Open API 응답 구조, 출처 URL, ONNX CPU 추론, PaddleOCR 동시 실행을 확인해 `docs/eval/LAW-01.md`에 기록. FP32의 전체 시스템 메모리도 잼. 인증값이 든 응답이나 URL은 남기지 않음 (R23, E12)
   - **통과하지 못하면 멈추고 사용자에게 묻는다. 기록하기 전에는 T2로 넘어가지 않는다.**
 
 ### 4.2 수집과 적재
-- [ ] **T2** (준비) 설정, 모델, 법령 정의
+- [x] **T2** (준비) 설정, 모델, 법령 정의
   - 테스트: `test_config.py`에 세 설정의 경계값
   - 구현: `config.py`, `schemas.py`, `statutes.py`
-- [ ] **T3** API 응답을 수집본으로 변환 (AC1)
+- [x] **T3** API 응답을 수집본으로 변환 (AC1)
   - 테스트: `test_collector.py`. T1에서 확인한 구조의 가상 응답 사용
   - 구현: `collector.py`의 해석, `snapshot.py`의 모델 (R1, R2, R3)
-- [ ] **T4** 수집본의 검증과 원자적 교체, 인증값 보호 (AC2, AC3)
+- [x] **T4** 수집본의 검증과 원자적 교체, 인증값 보호 (AC2, AC3)
   - 테스트: `test_collector.py`
   - 구현: `snapshot.py`의 검증과 `os.replace`, `collector.py`의 호출과 명령 (R1, R4, R5, E5, E6)
   - 통과하면 실제로 수집해 `statutes.json`을 만들고 원문과 표본을 대조
-- [ ] **T5** 임베딩 모델 (AC6, AC7, AC18)
+- [x] **T5** 임베딩 모델 (AC6, AC7, AC18)
   - 테스트: `test_embedding.py`, `test_law_model.py`(AC18). AC6과 AC7의 검색 경로는 T8에서 추가
   - 구현: `embedding.py` (R10, R11, R12, R13, E3, E7, E9)
-- [ ] **T6** 적재와 달라진 조문만 임베딩 (AC4, AC23의 적재)
+- [x] **T6** 적재와 달라진 조문만 임베딩 (AC4, AC23의 적재)
   - 테스트: `test_loader.py`
   - 구현: `loader.py` (R6, R7, R9, E8, E9)
-- [ ] **T7** 실제 DB의 저장과 롤백 (AC16)
+- [x] **T7** 실제 DB의 저장과 롤백 (AC16)
   - 테스트: `test_law_db.py`, `conftest.py`의 임시 데이터베이스
   - 구현: 마이그레이션, `env.py`, `repository.py` (R8, R9, R13, E7, E8)
 
 ### 4.3 검색
-- [ ] **T8** 임베딩 검색과 임계값 (AC11, AC12, AC13)
+- [x] **T8** 임베딩 검색과 임계값 (AC11, AC12, AC13)
   - 테스트: `test_search.py`. AC6과 AC7의 검색 경로 포함
   - 구현: `service.py`의 `search_laws` (R11, R12, R16, E1, E3)
-- [ ] **T9** 조문번호 직접 조회와 전환 (AC8, AC9, AC10)
+- [x] **T9** 조문번호 직접 조회와 전환 (AC8, AC9, AC10)
   - 테스트: `test_search.py`
   - 구현: `references.py`, `service.py`의 결합 (R14, R15)
-- [ ] **T10** 모델 혼용 방지, 실패, 질문 비노출 (AC5, AC14, AC23의 검색)
+- [x] **T10** 모델 혼용 방지, 실패, 질문 비노출 (AC5, AC14, AC23의 검색)
   - 테스트: `test_search.py`
   - 구현: `service.py`의 상태 확인과 예외 변환 (R9, R13, R17, E2, E3, E4, E9)
-- [ ] **T11** 정확한 조문 조회 (AC21, AC22)
+- [x] **T11** 정확한 조문 조회 (AC21, AC22)
   - 테스트: `test_find_article.py`
   - 구현: `service.py`의 `find_article` (R17, R24, E2, E4, E10)
-- [ ] **T12** 상태 조회와 같은 시점의 검색 (AC17, AC25)
+- [x] **T12** 상태 조회와 같은 시점의 검색 (AC17, AC25)
   - 테스트: `test_law_db.py`
   - 구현: `get_law_statuses`, `repository.py`의 읽기 (R1, R6, R8, E4)
 
 ### 4.4 평가
-- [ ] **T13** 평가 데이터와 지표 (AC15, AC24)
+- [x] **T13** 평가 데이터와 지표 (AC15, AC24)
   - 테스트: `test_evaluation.py`
   - 구현: `dataset.py`, `metrics.py`, `keyword.py`, `questions.json` 초안 (R18, R19, R21, E11)
   - **정답 조문을 사용자에게 확인받아 고정한 뒤 T14로 넘어간다.**
-- [ ] **T14** 임계값 선정과 FP32·INT8 비교 (AC20의 일부)
+- [x] **T14** 임계값 선정과 FP32·INT8 비교 (AC20의 일부)
   - 테스트: `test_eval_record.py`에 적힌 임계값과 설정 기본값이 같은지 추가
   - 구현: `run.py`의 `tune`, `quantize.py`, `benchmark.py`. 설정용 질문만 사용. 검색 지표, 모델 크기, 시간, 프로세스와 전체 시스템의 메모리를 기록하고 임계값을 `config.py`에 반영 (R18, R21, R22)
 - [ ] **T15** 검증용 질문의 완료 기준과 기록 (AC19, AC20)
@@ -149,6 +151,8 @@
   - **미달이면 임계값을 고치지 않는다. 완료로 표시하지 않고 원인과 개선 방안을 보고한다.**
 - [ ] **T16** (마무리) 문서와 완료 표시
   - `development.md` 8장에 명령 추가. 전체 완료 조건을 통과하면 `feature.md`의 LAW-01을 `[x]`로 바꿈
+- [x] **T17** (대조) 평가 명령의 실행 경로 테스트 (AC15)
+  - `test_evaluation.py`: 가짜 모델·저장소로 `run tune`, `run validate`
 
 ## 5. 검증 명령어
 

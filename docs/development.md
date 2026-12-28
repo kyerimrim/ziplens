@@ -105,6 +105,16 @@ uv run ruff check .                      # lint
 uv run ruff format --check .             # 포맷 확인
 uv run pytest                            # 기본 테스트
 uv run pytest -m integration             # 실제 연동 테스트
+
+# 법령 검색 (LAW-01)
+uv run python -m backend.law.embedding                       # 모델 받기 (약 2.3GB)
+uv run alembic -c backend/alembic.ini upgrade head           # 테이블 만들기
+uv run python -m backend.law.collector                       # 수집본 갱신 (LAW_API_OC 필요)
+uv run python -m backend.law.loader                          # 수집본 적재
+uv run --with onnx python -m backend.law.evaluation.quantize # INT8 모델 만들기
+uv run python -m backend.law.evaluation.run tune             # 설정용 평가 (--int8)
+uv run python -m backend.law.evaluation.benchmark            # 시간·메모리 측정
+uv run python -m backend.law.evaluation.run validate         # 검증용 평가. 방식을 고정한 뒤에만 실행
 ```
 
 **완료 조건:** `ruff check`, `ruff format --check`, `pytest`가 모두 통과한다.
