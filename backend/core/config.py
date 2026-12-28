@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str
     POSTGRES_PORT: int
     HMAC_SECRET_KEY: SecretStr
+    LAW_TOP_K: int = Field(default=5, ge=1, le=20)
+    # 설정용 질문으로 정한 값(docs/eval/LAW-01.md). 모델을 바꾸면 다시 정한다.
+    LAW_MIN_SIMILARITY: float = Field(default=0.4517, ge=-1, le=1)
     LAW_API_OC: SecretStr | None = None
 
     model_config = SettingsConfigDict(
