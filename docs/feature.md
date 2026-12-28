@@ -41,7 +41,7 @@
 | [x] | ANL-03 | [필수] | 문서 대조 규칙 | DOC-03 | [ANL-03.md](./specs/ANL-03.md) |
 | [ ] | ANL-04 | [필수] | 특약 위험 신호 점검 | DOC-03, LAW-01, LAW-02 | [ANL-04.md](./specs/ANL-04.md) |
 | [ ] | LAW-03 | [필수] | 법령 Q&A 챗봇 | LAW-01, LAW-02 | [LAW-03.md](./specs/LAW-03.md) |
-| [ ] | RPT-01 | [필수] | 기본 결과 화면 | ANL-03, ANL-04 | [RPT-01.md](./specs/RPT-01.md) |
+| [x] | RPT-01 | [필수] | 기본 결과 화면 | ANL-03, ANL-04 | [RPT-01.md](./specs/RPT-01.md) |
 | [ ] | RPT-02 | [선택] | 신호 분류·계약 전 점검목록 | RPT-01 | [RPT-02.md](./specs/RPT-02.md) |
 | [ ] | RPT-03 | [선택] | 실거래가 비교 | ANL-01 | [RPT-03.md](./specs/RPT-03.md) |
 | [ ] | DOC-04 | [선택] | 추가 파일 확인 | DOC-01~03, ANL-02, ANL-03, RPT-02 | [DOC-04.md](./specs/DOC-04.md) |
