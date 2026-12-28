@@ -362,7 +362,8 @@ def _find_excluded(text: str) -> list[_Span]:
     spans = [_Span("date", *m.span()) for m in _WRITTEN_DATE.finditer(text)]
     for match in _AMOUNT_NUMBER.finditer(text):
         line = _line_of(text, match.start())
-        before = text[: match.start()]
+        # 앞의 글 전체를 보면 긴 글에서 느려진다.
+        before = text[max(0, match.start() - 100) : match.start()]
         if (
             "," in match.group()
             or _AMOUNT_PREFIX.search(before)
