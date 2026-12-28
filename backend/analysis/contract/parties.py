@@ -2,22 +2,22 @@
 
 import re
 from collections.abc import Callable
-from datetime import datetime
 
-from backend.analysis.contract.common import (
+from backend.analysis.common import (
     _GAP,
     _RESIDENT_MARK,
     _address,
     _field,
     _follows,
     _Found,
+    _front,
     _join,
     _Line,
+    _resident_numbers,
     _spaced,
     _without_masks,
 )
 from backend.analysis.schemas import ContractParty, Field, LandlordIdentifier
-from backend.document.masking import find_resident_numbers
 from backend.document.schemas import ExtractedDocument, MaskedDocument
 
 # 서명란의 라벨. 한 칸만 띄고 이어 적으므로 앞에 한글이 없는지만 본다.
@@ -117,7 +117,9 @@ def _parties(
             identifiers = [
                 LandlordIdentifier(
                     party_id=party.party_id,
-                    resident_number_front=None if uneven else _front(person, numbers),
+                    resident_number_front=None
+                    if uneven
+                    else _front(person.numbers, numbers),
                 )
                 for party, person in zip(parties[role], members, strict=True)
             ]
@@ -146,33 +148,6 @@ def _merge_same(
             if key:
                 seen[key] = person
     return merged
-
-
-def _resident_numbers(
-    document: ExtractedDocument, masked: MaskedDocument
-) -> dict[tuple[int, int], str]:
-    """원문의 번호를 (페이지, 순서)로 찾는다. 마스킹 결과와 개수가 다르면 뺀다."""
-    numbers = {}
-    for page, masked_page in zip(document.pages, masked.pages, strict=True):
-        found = find_resident_numbers(page.text)
-        # 확실하지 않은 번호를 다른 사람에게 붙이지 않는다.
-        if len(found) == masked_page.text.count(_RESIDENT_MARK):
-            for order, number in enumerate(found):
-                numbers[page.page_number, order] = number
-    return numbers
-
-
-def _front(person: _Person, numbers: dict[tuple[int, int], str]) -> str | None:
-    """앞 6자리를 돌려준다. 번호가 여러 가지거나 날짜가 아니면 None이다."""
-    found = {re.sub(r"[^\d*]", "", numbers.get(key, "")) for key in person.numbers}
-    if len(found) != 1:
-        return None
-    front = found.pop()[:6]
-    try:
-        datetime.strptime(front, "%y%m%d")
-    except ValueError:
-        return None
-    return front
 
 
 def _apply_header(names: list[Field[str]], header: list[_Found]) -> None:

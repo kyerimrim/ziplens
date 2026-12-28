@@ -3,7 +3,7 @@
 import re
 from typing import NamedTuple
 
-from backend.analysis.contract.common import (
+from backend.analysis.common import (
     _GAP,
     _RESIDENT_MARK,
     _field,
@@ -17,8 +17,6 @@ from backend.analysis.contract.fields import (
     _CONTRACT_DATE,
     _DEPOSIT,
     _RENT,
-    _amounts,
-    _dates,
     _is_wrong_amount,
     _labeled,
     _periods,
@@ -31,6 +29,7 @@ from backend.analysis.schemas import (
     Field,
     SpecialTerm,
 )
+from backend.analysis.values import _amounts, _dates
 from backend.document.masking import mask_for_review
 from backend.document.schemas import ExtractedDocument, MaskedDocument
 

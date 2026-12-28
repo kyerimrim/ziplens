@@ -1,11 +1,12 @@
 """여러 모듈이 함께 쓰는 줄·값 타입과 Field 조립."""
 
 import re
+from datetime import datetime
 from typing import Literal, NamedTuple
 
 from backend.analysis.schemas import Field
-from backend.document.masking import mask_for_review
-from backend.document.schemas import ExtractedDocument, PageText
+from backend.document.masking import find_resident_numbers, mask_for_review
+from backend.document.schemas import ExtractedDocument, MaskedDocument, PageText
 
 # 글자 사이의 공백. 반복에는 상한을 둔다.
 _GAP = r"[^\S\n]{0,10}"
@@ -97,3 +98,32 @@ def _field(found: list[_Found]) -> Field:
     return Field(
         value=values[0], source_text=source, confidence="high" if is_text else "low"
     )
+
+
+def _resident_numbers(
+    document: ExtractedDocument, masked: MaskedDocument
+) -> dict[tuple[int, int], str]:
+    """원문의 번호를 (페이지, 순서)로 찾는다. 마스킹 결과와 개수가 다르면 뺀다."""
+    numbers = {}
+    for page, masked_page in zip(document.pages, masked.pages, strict=True):
+        found = find_resident_numbers(page.text)
+        # 확실하지 않은 번호를 다른 사람에게 붙이지 않는다.
+        if len(found) == masked_page.text.count(_RESIDENT_MARK):
+            for order, number in enumerate(found):
+                numbers[page.page_number, order] = number
+    return numbers
+
+
+def _front(
+    places: list[tuple[int, int]], numbers: dict[tuple[int, int], str]
+) -> str | None:
+    """앞 6자리를 돌려준다. 번호가 여러 가지거나 날짜가 아니면 None이다."""
+    found = {re.sub(r"[^\d*]", "", numbers.get(key, "")) for key in places}
+    if len(found) != 1:
+        return None
+    front = found.pop()[:6]
+    try:
+        datetime.strptime(front, "%y%m%d")
+    except ValueError:
+        return None
+    return front
