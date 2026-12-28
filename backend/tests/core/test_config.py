@@ -36,3 +36,39 @@ def test_doc03_ac34_32_bytes_key_loads() -> None:
 
     # then
     assert settings.HMAC_SECRET_KEY.get_secret_value() == "0f" * 32
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("LAW_TOP_K", 1),
+        ("LAW_TOP_K", 20),
+        ("LAW_MIN_SIMILARITY", -1),
+        ("LAW_MIN_SIMILARITY", 1),
+    ],
+)
+def test_law01_ac12_law_settings_accept_bounds(name: str, value: float) -> None:
+    """법령 검색 설정의 경계값은 받는다."""
+    # when
+    settings = Settings(
+        _env_file=None, HMAC_SECRET_KEY="0f" * 32, **DB, **{name: value}
+    )
+
+    # then
+    assert getattr(settings, name) == value
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("LAW_TOP_K", 0),
+        ("LAW_TOP_K", 21),
+        ("LAW_MIN_SIMILARITY", 1.1),
+        ("LAW_MIN_SIMILARITY", -1.1),
+    ],
+)
+def test_law01_ac12_law_settings_out_of_range_fail(name: str, value: float) -> None:
+    """범위 밖의 법령 검색 설정은 불러오지 못한다."""
+    # when / then
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, HMAC_SECRET_KEY="0f" * 32, **DB, **{name: value})
