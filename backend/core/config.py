@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +17,14 @@ class Settings(BaseSettings):
     # 설정용 질문으로 정한 값(docs/eval/LAW-01.md). 모델을 바꾸면 다시 정한다.
     LAW_MIN_SIMILARITY: float = Field(default=0.4517, ge=-1, le=1)
     LAW_API_OC: SecretStr | None = None
+    LLM_PROVIDER: Literal["claude", "groq"] = "claude"
+    ANTHROPIC_API_KEY: SecretStr | None = None
+    GROQ_API_KEY: SecretStr | None = None
+    TERM_LLM_MAX_TERMS: int = Field(default=30, ge=1, le=500)
+    TERM_LLM_MAX_CHARS: int = Field(default=2000, ge=1, le=2000)
+    TERM_LLM_CONCURRENCY: int = Field(default=4, ge=1, le=16)
+    LLM_TIMEOUT_SECONDS: float = Field(default=30, ge=1, le=180)
+    TERM_CHECK_TIMEOUT_SECONDS: float = Field(default=180, ge=1, le=480)
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",
