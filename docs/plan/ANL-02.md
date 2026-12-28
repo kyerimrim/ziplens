@@ -51,54 +51,61 @@
 ## 4. 작업 목록
 테스트 경로는 `backend/tests/analysis/`, 구현 경로는 `backend/analysis/` 기준이다.
 
-- [ ] **T1** (준비) 공용 코드와 테스트 헬퍼 옮기기
+- [x] **T1** (준비) 공용 코드와 테스트 헬퍼 옮기기
   - 테스트: 기존 `test_contract.py`가 import 외의 수정 없이 통과
   - 구현: `common.py`, `values.py`, `helpers.py`로 옮기고 `contract/`의 import를 고침
-- [ ] **T2** 등기부가 아닌 문서에서 빈 결과 반환 (AC23)
+- [x] **T2** 등기부가 아닌 문서에서 빈 결과 반환 (AC23)
   - 테스트: `test_registry.py` `test_anl02_ac23_unrelated_text_gives_empty_fields`
   - 구현: `schemas.py`의 모델, `registry/sections.py`의 줄·구역, `parser.py`의 뼈대 (R1, R2, R18, E1, E2, E7)
-- [ ] **T3** 등기를 나누고 권리 종류 정하기 (AC3, AC10)
+- [x] **T3** 등기를 나누고 권리 종류 정하기 (AC3, AC10)
   - 테스트: `test_registry_rights.py` `test_anl02_ac3_entry_continues_across_pages`, `test_anl02_ac3_old_number_and_two_entries_in_one_rank`, `test_anl02_ac10_right_kinds`. AC3의 수탁자 확인은 T7에서 추가
   - 구현: `entries.py`의 등기 나누기와 등기목적 해석, `rights.py`의 목록과 `right_id` (R2, R3, R10, R16)
-- [ ] **T4** 주소와 열람·발급일 (AC2, AC4)
+- [x] **T4** 주소와 열람·발급일 (AC2, AC4)
   - 테스트: `test_registry.py` `test_anl02_ac2_address_sources`, `test_anl02_ac4_issued_date`
   - 구현: `registry/fields.py` (R4, R5, R14). AC2의 전체 항목 비교는 T13에서 추가
-- [ ] **T5** 말소와 판단 불가 (AC12, AC13, AC14)
+- [x] **T5** 말소와 판단 불가 (AC12, AC13, AC14)
   - 테스트: `test_registry_rights.py` `test_anl02_ac12_cancel_within_section`, `test_anl02_ac13_partial_restored_and_related`, `test_anl02_ac14_unclear_cancel_is_unknown`
   - 구현: `cancellation.py`, `rights.py`의 `status`와 근거 원문 (R10, R11, R12, R15, R16, E5)
-- [ ] **T6** 채권최고액과 변경등기 (AC11)
+- [x] **T6** 채권최고액과 변경등기 (AC11)
   - 테스트: `test_registry_rights.py` `test_anl02_ac11_max_claim_amount`
   - 구현: `rights.py`의 금액. `values.py`의 변환을 재사용 (R10, R14, E3, E4)
-- [ ] **T7** 현재 소유자 (AC5, AC6)
+- [x] **T7** 현재 소유자 (AC5, AC6)
   - 테스트: `test_registry.py` `test_anl02_ac5_current_owners`, `test_anl02_ac6_cancelled_renamed_and_trust`
   - 구현: `owners.py`의 이전·지분·표시변경 적용 (R6)
-- [ ] **T8** 같은 이름의 소유자와 앞 6자리 (AC7, AC9)
+- [x] **T8** 같은 이름의 소유자와 앞 6자리 (AC7, AC9)
   - 테스트: `test_registry.py` `test_anl02_ac7_same_name_owners`, `test_anl02_ac9_owner_front_numbers`
   - 구현: `owners.py`의 합치기와 `OwnerIdentifier` (R7, R9)
-- [ ] **T9** 권리 없음과 추출 실패 구분 (AC18, AC19)
+- [x] **T9** 권리 없음과 추출 실패 구분 (AC18, AC19)
   - 테스트: `test_registry_rights.py` `test_anl02_ac18_empty_or_none_lists`, `test_anl02_ac19_missing_rank_lowers_list`
   - 구현: `rights.py`의 목록 값과 신뢰도, `sections.py`의 '기록사항 없음'과 제목 종류 (R17)
-- [ ] **T10** 읽지 못한 페이지 (AC15)
+- [x] **T10** 읽지 못한 페이지 (AC15)
   - 테스트: `test_registry_rights.py` `test_anl02_ac15_unreadable_pages`
   - 구현: `cancellation.py`, `rights.py`, `owners.py`의 끊김 처리 (R3, R12, R17, R21, E6)
-- [ ] **T11** 요약의 권리와 대조 (AC16, AC17, AC25)
+- [x] **T11** 요약의 권리와 대조 (AC16, AC17, AC25)
   - 테스트: `test_registry_rights.py` `test_anl02_ac16_summary_status_mismatch`, `test_anl02_ac17_summary_does_not_lower_confidence`, `test_anl02_ac25_summary_identification`
   - 구현: `summary.py`의 식별과 비교 (R13, R14, E5)
-- [ ] **T12** 소유자 미확정 (AC8)
+- [x] **T12** 소유자 미확정 (AC8)
   - 테스트: `test_registry.py` `test_anl02_ac8_undetermined_owner`
   - 구현: `owners.py`의 충돌 상태, `summary.py`의 이름 비교 (R8, E8)
-- [ ] **T13** 두 종류의 전체 추출과 확인 상태 (AC1, AC2, AC27)
+- [x] **T13** 두 종류의 전체 추출과 확인 상태 (AC1, AC2, AC27)
   - 테스트: `test_registry.py` `test_anl02_ac1_condominium_pdf`, `test_anl02_ac1_split_cells`, `test_anl02_ac2_building_form`, `test_anl02_ac27_confirmed_is_independent`
   - 구현: `registry_samples.py`의 가상 등기부. 실패하면 해당 모듈을 고침 (R1~R6, R10, R15, R22)
-- [ ] **T14** 화면용 문자열과 출력의 개인정보 가리기 (AC20)
+- [x] **T14** 화면용 문자열과 출력의 개인정보 가리기 (AC20)
   - 테스트: `test_registry_safety.py` `test_anl02_ac20_no_pii_in_any_string`, `test_anl02_ac20_nothing_is_logged_or_saved`
   - 구현: 이은 문자열의 재마스킹과 이름·주소의 치환 문구 제거 확인, `schemas.py`의 출력 제한 (R18, R19)
-- [ ] **T15** 번호를 남기지 않고 네트워크 없이 동작 (AC21, AC22)
+- [x] **T15** 번호를 남기지 않고 네트워크 없이 동작 (AC21, AC22)
   - 테스트: `test_registry_safety.py` `test_anl02_ac21_identifier_is_not_retained`, `test_anl02_ac22_works_without_network`
   - 구현: 앞 작업의 코드로 확인하고, 실패하면 고침 (R1, R19)
-- [ ] **T16** 비정상 입력과 20페이지 성능 (AC24, AC26)
+- [x] **T16** 비정상 입력과 20페이지 성능 (AC24, AC26)
   - 테스트: `test_registry_safety.py` `test_anl02_ac24_long_repeated_text_finishes`, `test_anl02_ac24_oversized_values_are_rejected`, `test_anl02_ac26_twenty_pages_within_ten_seconds`
   - 구현: 정규식 반복의 상한, 이름·주소 상한 (R20, E3)
+
+- [x] **T17** (대조) 긴 숫자 반복 입력의 지연 수정 (AC24)
+  - 구현: `backend/document/masking.py`의 `_find_excluded`가 앞 100자만 검색
+- [x] **T18** (대조) 이어 붙인 주소와 원문을 다시 마스킹 (R18)
+  - 테스트: `test_registry_safety.py` `test_anl02_ac20_joined_address_is_masked_again`
+- [x] **T19** (대조) 요약의 변경등기 행을 주등기와 합침 (R13)
+  - 테스트: `test_registry_rights.py` `test_anl02_ac16_summary_change_row_is_same_right`
 
 모두 끝나면 `feature.md` 기능 목록의 ANL-02를 `[x]`로 바꾼다.
 
