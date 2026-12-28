@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi[standard]>=0.168.4",
+    "httpx>=0.29.0",
     "numpy>=2.3.5",
     "onnxruntime>=1.32.0",
     "paddleocr>=3.8,<3.9",
@@ -14,6 +15,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pymupdf>=1.28.2,<2",
     "sqlalchemy>=2.1.10",
+    "streamlit>=1.69,<1.70",
 ]
 
 [dependency-groups]
@@ -24,7 +26,7 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["backend/tests"]
+testpaths = ["backend/tests", "frontend/tests"]
 markers = ["integration: 실제 LLM·OCR·DB를 호출하는 테스트"]
 addopts = "-m 'not integration'"
 

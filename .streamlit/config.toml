@@ -1,0 +1,10 @@
+[server]
+maxUploadSize = 10
+disconnectedSessionTTL = 120
+
+[client]
+showErrorDetails = "none"
+showErrorLinks = false
+
+[browser]
+gatherUsageStats = false
