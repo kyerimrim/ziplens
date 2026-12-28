@@ -54,54 +54,54 @@
 테스트 이름은 `test_anl03_ac번호_동작` 형식이다. 아래에는 파일과 AC만 적는다.
 
 ### 4.1 공통과 발급일
-- [ ] **T1** (준비) 모델, 기준 문서, 공통 함수
+- [x] **T1** (준비) 모델, 기준 문서, 공통 함수
   - 테스트: `test_check_documents.py`에 모델의 검증 오류가 입력값을 담지 않는지 확인 (AC22의 일부)
   - 구현: `core/signals.py`, `analysis/schemas.py`, `check/common.py`, `check_samples.py` (R2, R4, R5)
-- [ ] **T2** 분석일과 발급일 (AC16, AC17)
+- [x] **T2** 분석일과 발급일 (AC16, AC17)
   - 테스트: `test_check_documents.py`
   - 구현: `checker.py`의 `check_documents` 뼈대와 발급일 규칙 (R20, R21, E5, E6)
 
 ### 4.2 권리
-- [ ] **T3** 권리와 목록의 판정 (AC12, AC13, AC14)
+- [x] **T3** 권리와 목록의 판정 (AC12, AC13, AC14)
   - 테스트: `test_check_rights.py`. 세 목록에 같은 경우를 반복한다
   - 구현: `rights.py` (R17, R18, E4)
-- [ ] **T4** 확인된 정보와 미확인 정보의 구분 (AC15, AC27)
+- [x] **T4** 확인된 정보와 미확인 정보의 구분 (AC15, AC27)
   - 테스트: `test_check_rights.py`
   - 구현: `rights.py`의 근거와 덧붙이는 문장 (R17, R19)
 
 ### 4.3 주소
-- [ ] **T5** 지번주소의 표기 통일과 비교 (AC3, AC4)
+- [x] **T5** 지번주소의 표기 통일과 비교 (AC3, AC4)
   - 테스트: `test_check_address.py`. `부산진구`, `제주시`, `을지로3가`, `가동 202호`와 붙여 쓴 주소를 함께 확인
   - 구현: `address.py`, `address_rule.py`의 요소 비교. AC4의 도로명은 T7에서 통과 (R6, R7, R9)
-- [ ] **T6** 건물 종류와 동·층·호 (AC6, AC23, AC24)
+- [x] **T6** 건물 종류와 동·층·호 (AC6, AC23, AC24)
   - 테스트: `test_check_address.py`
   - 구현: `address_rule.py`의 건물 종류와 누락 판단 (R10, E7)
-- [ ] **T7** 도로명주소와 비교할 수 없는 주소 (AC5, AC7, AC25, AC4의 도로명)
+- [x] **T7** 도로명주소와 비교할 수 없는 주소 (AC5, AC7, AC25, AC4의 도로명)
   - 테스트: `test_check_address.py`. 도로명 계약서와 소재지번이 둘인 등기부도 확인
   - 구현: `address.py`의 도로명과 체계 식별, `address_rule.py`의 판정 순서 (R8, R11, E3)
 
 ### 4.4 사람
-- [ ] **T8** 임대인과 소유자 (AC8, AC9, AC10)
+- [x] **T8** 임대인과 소유자 (AC8, AC9, AC10)
   - 테스트: `test_check_people.py`. 이름이 미확인인 동명이인 소유자의 Signal도 확인
   - 구현: `people.py`의 이름 통일, 동명이인, `OWNER` (R12~R15, E2)
-- [ ] **T9** 신원 비교 (AC11, AC26)
+- [x] **T9** 신원 비교 (AC11, AC26)
   - 테스트: `test_check_people.py`. AC26은 `identity.compare`로 서명한 결과와 `prepare_analysis`를 실제로 거친다
   - 구현: `people.py`의 `IDENTITY` (R16, E2)
 
 ### 4.5 전체
-- [ ] **T10** 정상 문서와 문서 없음 (AC1, AC19)
+- [x] **T10** 정상 문서와 문서 없음 (AC1, AC19)
   - 테스트: `test_check_documents.py`
   - 구현: `checker.py`의 규칙 순서와 `DOCUMENT_MISSING` (R1, R3, E1)
-- [ ] **T11** 규칙의 독립과 보류 범위 (AC18, AC20)
+- [x] **T11** 규칙의 독립과 보류 범위 (AC18, AC20)
   - 테스트: `test_check_documents.py`
   - 구현: 실패하면 해당 규칙을 고친다 (R1, R2)
-- [ ] **T12** 문구와 비노출 (AC21, AC22)
+- [x] **T12** 문구와 비노출 (AC21, AC22)
   - 테스트: `test_check_documents.py`. 표의 모든 `reason_code`가 실제로 나왔는지 집합으로 비교한다
   - 구현: 실패하면 `common.py`의 문구나 해당 규칙을 고친다 (R4, R5)
-- [ ] **T13** 라벨을 붙인 문서 쌍 (AC2)
+- [x] **T13** 라벨을 붙인 문서 쌍 (AC2)
   - 테스트: `test_check_labels.py`. `realtor_form_pages`와 `registry_lines`의 줄을 바꿔 AC2가 정한 11가지를 만들고, `structure_contract` → `structure_registry` → `identity.compare` → 모두 확인 → `prepare_analysis` → `check_documents`를 실행한다. 라벨은 손으로 적는다
   - 구현: 실패하면 해당 규칙을 고친다. 선행 기능의 문제면 멈추고 알린다 (R1~R21)
-- [ ] **T14** 마무리
+- [x] **T14** 마무리
   - 전체 완료 조건을 확인하고 `feature.md` 기능 목록의 ANL-03을 `[x]`로 바꾼다
 
 ## 5. 검증 명령어
